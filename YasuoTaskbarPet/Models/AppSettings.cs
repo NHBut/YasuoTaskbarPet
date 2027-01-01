@@ -7,6 +7,12 @@ public enum WindIntensity
     Storm
 }
 
+public enum CharacterKind
+{
+    GwenMiniCartoon,
+    YasuoDying
+}
+
 public sealed class AppSettings
 {
     /// <summary>
@@ -24,4 +30,6 @@ public sealed class AppSettings
     public WindIntensity WindIntensity { get; set; } = WindIntensity.Normal;
 
     public bool ShowQuotesOnClick { get; set; } = true;
+
+    public CharacterKind Character { get; set; } = CharacterKind.GwenMiniCartoon;
 }

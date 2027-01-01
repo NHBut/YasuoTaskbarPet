@@ -26,6 +26,8 @@ public sealed class TrayIconManager : IDisposable
     private readonly ToolStripMenuItem _windLowItem;
     private readonly ToolStripMenuItem _windNormalItem;
     private readonly ToolStripMenuItem _windStormItem;
+    private readonly ToolStripMenuItem _charGwenItem;
+    private readonly ToolStripMenuItem _charYasuoItem;
 
     private Icon? _customIcon;
     private IntPtr _iconHandle;
@@ -46,9 +48,14 @@ public sealed class TrayIconManager : IDisposable
 
         _menu = new ContextMenuStrip();
 
+        _charGwenItem = new ToolStripMenuItem("Gwen Hoạt Hình Mini (TFT)", null, (_, _) => SetCharacter(CharacterKind.GwenMiniCartoon));
+        _charYasuoItem = new ToolStripMenuItem("Yasuo Trăn Trối (TFT)", null, (_, _) => SetCharacter(CharacterKind.YasuoDying));
+        var charMenu = new ToolStripMenuItem("Nhân vật");
+        charMenu.DropDownItems.AddRange([_charGwenItem, _charYasuoItem]);
+
         _pauseItem = new ToolStripMenuItem("Tạm dừng animation", null, (_, _) => TogglePause());
         _clickThroughItem = new ToolStripMenuItem("Xuyên chuột (Click-through)", null, (_, _) => ToggleClickThrough());
-        _quotesItem = new ToolStripMenuItem("Thoại trăn trối khi click", null, (_, _) => ToggleQuotes());
+        _quotesItem = new ToolStripMenuItem("Thoại khi click", null, (_, _) => ToggleQuotes());
         _startupItem = new ToolStripMenuItem("Khởi động cùng Windows", null, (_, _) => ToggleStartup());
 
         _scaleSmallItem = new ToolStripMenuItem("Nhỏ (75%)", null, (_, _) => SetScale(0.75));
@@ -68,6 +75,7 @@ public sealed class TrayIconManager : IDisposable
 
         _menu.Items.AddRange(
         [
+            charMenu,
             _pauseItem,
             _clickThroughItem,
             scaleMenu,
@@ -132,6 +140,12 @@ public sealed class TrayIconManager : IDisposable
         SaveAndApply();
     }
 
+    private void SetCharacter(CharacterKind character)
+    {
+        _settings.Character = character;
+        SaveAndApply();
+    }
+
     private void SetWind(WindIntensity intensity)
     {
         _settings.WindIntensity = intensity;
@@ -147,6 +161,9 @@ public sealed class TrayIconManager : IDisposable
 
     private void SyncMenuState()
     {
+        _charGwenItem.Checked = _settings.Character == CharacterKind.GwenMiniCartoon;
+        _charYasuoItem.Checked = _settings.Character == CharacterKind.YasuoDying;
+
         _pauseItem.Checked = _settings.IsPaused;
         _pauseItem.Text = _settings.IsPaused ? "Tiếp tục animation" : "Tạm dừng animation";
         _clickThroughItem.Checked = _settings.IsClickThrough;

@@ -77,6 +77,7 @@ public partial class TaskbarOverlayWindow : Window
     {
         Width = BaseWidth * settings.Scale;
         Height = BaseHeight * settings.Scale;
+        YasuoCanvas.Character = settings.Character;
         YasuoCanvas.IsPaused = settings.IsPaused;
         YasuoCanvas.WindIntensity = settings.WindIntensity;
         ApplyClickThrough(settings.IsClickThrough);
