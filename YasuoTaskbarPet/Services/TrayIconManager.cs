@@ -28,6 +28,7 @@ public sealed class TrayIconManager : IDisposable
     private readonly ToolStripMenuItem _windStormItem;
     private readonly ToolStripMenuItem _charGwenItem;
     private readonly ToolStripMenuItem _charYasuoItem;
+    private readonly ToolStripMenuItem _roamingItem;
 
     private Icon? _customIcon;
     private IntPtr _iconHandle;
@@ -48,11 +49,12 @@ public sealed class TrayIconManager : IDisposable
 
         _menu = new ContextMenuStrip();
 
-        _charGwenItem = new ToolStripMenuItem("Gwen Hoạt Hình Mini (TFT)", null, (_, _) => SetCharacter(CharacterKind.GwenMiniCartoon));
-        _charYasuoItem = new ToolStripMenuItem("Yasuo Trăn Trối (TFT)", null, (_, _) => SetCharacter(CharacterKind.YasuoDying));
+        _charGwenItem = new ToolStripMenuItem("Gwen Hoạt Hình Mini (Pixel)", null, (_, _) => SetCharacter(CharacterKind.GwenMiniCartoon));
+        _charYasuoItem = new ToolStripMenuItem("Yasuo Trăn Trối (Pixel)", null, (_, _) => SetCharacter(CharacterKind.YasuoDying));
         var charMenu = new ToolStripMenuItem("Nhân vật");
         charMenu.DropDownItems.AddRange([_charGwenItem, _charYasuoItem]);
 
+        _roamingItem = new ToolStripMenuItem("Đi dạo trên Taskbar (Colab Mode)", null, (_, _) => ToggleRoaming());
         _pauseItem = new ToolStripMenuItem("Tạm dừng animation", null, (_, _) => TogglePause());
         _clickThroughItem = new ToolStripMenuItem("Xuyên chuột (Click-through)", null, (_, _) => ToggleClickThrough());
         _quotesItem = new ToolStripMenuItem("Thoại khi click", null, (_, _) => ToggleQuotes());
@@ -70,12 +72,29 @@ public sealed class TrayIconManager : IDisposable
         var windMenu = new ToolStripMenuItem("Độ mạnh gió & lá");
         windMenu.DropDownItems.AddRange([_windLowItem, _windNormalItem, _windStormItem]);
 
+        var comboItem = new ToolStripMenuItem("Tung Combo ngay (E-Q-R!)", null, (_, _) => _overlayWindow.YasuoCanvas.TriggerFullCombo());
+        var fluteItem = new ToolStripMenuItem("Thổi sáo & Nháy Thông Thạo 7", null, (_, _) => _overlayWindow.YasuoCanvas.PlayFluteAndMastery());
+
+        var spawnMenu = new ToolStripMenuItem("Thả đối thủ trên Taskbar");
+        spawnMenu.DropDownItems.AddRange(
+        [
+            new ToolStripMenuItem("Teemo", null, (_, _) => _overlayWindow.YasuoCanvas.SpawnEnemy(Controls.EnemyKind.Teemo)),
+            new ToolStripMenuItem("Lính Xe (+60g)", null, (_, _) => _overlayWindow.YasuoCanvas.SpawnEnemy(Controls.EnemyKind.CannonMinion)),
+            new ToolStripMenuItem("Cua Kỳ Cục", null, (_, _) => _overlayWindow.YasuoCanvas.SpawnEnemy(Controls.EnemyKind.ScuttleCrab)),
+            new ToolStripMenuItem("Bù nhìn tập", null, (_, _) => _overlayWindow.YasuoCanvas.SpawnEnemy(Controls.EnemyKind.TargetDummy))
+        ]);
+
         var resetPosItem = new ToolStripMenuItem("Đặt lại vị trí mặc định", null, (_, _) => _overlayWindow.ResetPosition());
         var exitItem = new ToolStripMenuItem("Thoát", null, (_, _) => _exitAction());
 
         _menu.Items.AddRange(
         [
             charMenu,
+            comboItem,
+            spawnMenu,
+            fluteItem,
+            new ToolStripSeparator(),
+            _roamingItem,
             _pauseItem,
             _clickThroughItem,
             scaleMenu,
@@ -140,6 +159,12 @@ public sealed class TrayIconManager : IDisposable
         SaveAndApply();
     }
 
+    private void ToggleRoaming()
+    {
+        _settings.IsRoaming = !_settings.IsRoaming;
+        SaveAndApply();
+    }
+
     private void SetCharacter(CharacterKind character)
     {
         _settings.Character = character;
@@ -163,6 +188,7 @@ public sealed class TrayIconManager : IDisposable
     {
         _charGwenItem.Checked = _settings.Character == CharacterKind.GwenMiniCartoon;
         _charYasuoItem.Checked = _settings.Character == CharacterKind.YasuoDying;
+        _roamingItem.Checked = _settings.IsRoaming;
 
         _pauseItem.Checked = _settings.IsPaused;
         _pauseItem.Text = _settings.IsPaused ? "Tiếp tục animation" : "Tạm dừng animation";

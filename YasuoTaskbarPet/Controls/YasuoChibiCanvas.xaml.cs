@@ -10,31 +10,67 @@ using Color = System.Windows.Media.Color;
 
 namespace YasuoTaskbarPet.Controls;
 
+public enum PetMotionState
+{
+    Walk,
+    Flute,
+    Chase,
+    DashE,
+    StabQ,
+    CastQ3,
+    UltR,
+    Kneel
+}
+
+public enum EnemyKind
+{
+    Teemo,
+    CannonMinion,
+    ScuttleCrab,
+    TargetDummy
+}
+
 public partial class YasuoChibiCanvas : System.Windows.Controls.UserControl
 {
-    private readonly ParticleSystem _particleSystem = new(160, 150);
+    private readonly ParticleSystem _particleSystem = new(240, 170);
     private readonly Stopwatch _stopwatch = new();
     private readonly BitmapImage[] _gwenFrames = new BitmapImage[4];
-    private readonly BitmapImage _yasuoFrame;
+    private readonly BitmapImage[] _yasuoFrames = new BitmapImage[8]; // 0..3 basic, 4=dash, 5=stab, 6=ult, 7=flute
+    private readonly Dictionary<EnemyKind, BitmapImage> _enemyImages = [];
 
     private double _lastTimestampSeconds;
     private double _elapsedSeconds;
     private double _quoteRemaining;
+    private double _masteryRemaining;
     private bool _isRunning;
-    private int _lastGwenFrameIndex = -1;
-    private double _framePopTimer;
+    private int _lastSpriteIndex = -1;
+    private double _stateTimer = 2.5;
+    private double _encounterCooldown = 3.0;
+    private double _walkAnim;
+    private int _qStacks;
 
-    // Mini-cartoon sequence: cheerful -> snip -> cheerful -> snip -> dizzy -> exhausted sit -> exhausted sit -> dizzy
-    private static readonly int[] GwenSequence = [0, 1, 0, 1, 2, 3, 3, 2];
-    private const double GwenFrameDuration = 0.65;
+    // Local enemy state inside the 240x170 arena
+    private EnemyKind? _activeEnemy;
+    private double _enemyX;
+    private double _enemyY;
+    private double _enemyVy;
+    private bool _enemyAirborne;
+    private double _enemyRot;
+
+    // Tornado VFX inside arena
+    private bool _tornadoActive;
+    private double _tornadoX;
+    private double _tornadoVx;
+    private double _tornadoAge;
+
+    public event Action<double>? HorizontalMoveRequested;
 
     private static readonly string[] YasuoQuotes =
     [
+        "Hasaki!!",
+        "Sorye ge ton!!",
         "0/10 powerspike...",
         "Gió... lạnh quá...",
-        "Hasaki... (thều thào)",
-        "Rừng không gank...",
-        "Death is like the wind...",
         "Còn... 1 giây hồi chiêu..."
     ];
 
@@ -43,20 +79,22 @@ public partial class YasuoChibiCanvas : System.Windows.Controls.UserControl
         "Snip, snip!",
         "Hết chỉ mất rồi...",
         "Sương Lam bảo vệ!",
-        "Mệt quá đi mất...",
-        "Cắt tỉa gọn gàng nào!"
+        "Mệt quá đi mất!"
     ];
 
     private static readonly Color[] LeafColors =
     [
-        Color.FromRgb(234, 88, 12),   // Autumn orange
-        Color.FromRgb(220, 38, 38),   // Maple crimson
-        Color.FromRgb(245, 158, 11)   // Golden amber
+        Color.FromRgb(234, 88, 12),
+        Color.FromRgb(220, 38, 38),
+        Color.FromRgb(245, 158, 11)
     ];
 
     public bool IsPaused { get; set; }
+    public bool IsRoaming { get; set; } = true;
+    public int FacingDirection { get; set; } = 1;
+    public PetMotionState MotionState { get; private set; } = PetMotionState.Walk;
 
-    private CharacterKind _character = CharacterKind.GwenMiniCartoon;
+    private CharacterKind _character = CharacterKind.YasuoDying;
     public CharacterKind Character
     {
         get => _character;
@@ -64,8 +102,8 @@ public partial class YasuoChibiCanvas : System.Windows.Controls.UserControl
         {
             if (_character == value) return;
             _character = value;
-            _lastGwenFrameIndex = -1;
-            ApplyCurrentSprite(0);
+            _lastSpriteIndex = -1;
+            ApplySprite(0);
         }
     }
 
@@ -82,10 +120,19 @@ public partial class YasuoChibiCanvas : System.Windows.Controls.UserControl
         for (int i = 0; i < 4; i++)
         {
             _gwenFrames[i] = LoadEmbeddedImage($"pack://application:,,,/Assets/gwen_frame_{i + 1}.png");
+            _yasuoFrames[i] = LoadEmbeddedImage($"pack://application:,,,/Assets/yasuo_frame_{i + 1}.png");
         }
-        _yasuoFrame = LoadEmbeddedImage("pack://application:,,,/Assets/yasuo_chibi_dying.png");
+        _yasuoFrames[4] = LoadEmbeddedImage("pack://application:,,,/Assets/yasuo_dash.png");
+        _yasuoFrames[5] = LoadEmbeddedImage("pack://application:,,,/Assets/yasuo_stab.png");
+        _yasuoFrames[6] = LoadEmbeddedImage("pack://application:,,,/Assets/yasuo_ult.png");
+        _yasuoFrames[7] = LoadEmbeddedImage("pack://application:,,,/Assets/yasuo_flute.png");
 
-        ApplyCurrentSprite(0);
+        _enemyImages[EnemyKind.Teemo] = LoadEmbeddedImage("pack://application:,,,/Assets/enemy_teemo.png");
+        _enemyImages[EnemyKind.CannonMinion] = LoadEmbeddedImage("pack://application:,,,/Assets/enemy_cannon.png");
+        _enemyImages[EnemyKind.ScuttleCrab] = LoadEmbeddedImage("pack://application:,,,/Assets/enemy_crab.png");
+        _enemyImages[EnemyKind.TargetDummy] = LoadEmbeddedImage("pack://application:,,,/Assets/enemy_dummy.png");
+
+        ApplySprite(0);
         Loaded += OnLoaded;
         Unloaded += OnUnloaded;
     }
@@ -118,13 +165,62 @@ public partial class YasuoChibiCanvas : System.Windows.Controls.UserControl
         _stopwatch.Stop();
     }
 
+    public void SpawnEnemy(EnemyKind kind)
+    {
+        _activeEnemy = kind;
+        _enemyX = FacingDirection > 0 ? 55 : -55;
+        _enemyY = 0;
+        _enemyVy = 0;
+        _enemyAirborne = false;
+        _enemyRot = 0;
+
+        EnemySprite.Source = _enemyImages[kind];
+        EnemySprite.Visibility = Visibility.Visible;
+        EnemyFacingScale.ScaleX = FacingDirection > 0 ? 1 : -1;
+
+        MotionState = PetMotionState.Chase;
+        _stateTimer = 2.0;
+    }
+
+    public void TriggerFullCombo()
+    {
+        if (_activeEnemy is null)
+        {
+            SpawnEnemy(EnemyKind.TargetDummy);
+        }
+        _qStacks = 2;
+        MotionState = PetMotionState.DashE;
+        _stateTimer = 0.28;
+        ShowQuote("Hasaki!!");
+    }
+
+    public void PlayFluteAndMastery()
+    {
+        _masteryRemaining = 2.2;
+        MasteryBadge.Visibility = Visibility.Visible;
+        if (Character == CharacterKind.YasuoDying)
+        {
+            MotionState = PetMotionState.Flute;
+            _stateTimer = 2.8;
+            ShowQuote("♪ ♫ Sáo trúc...");
+        }
+        else
+        {
+            ShowQuote("Snip, snip!");
+        }
+    }
+
     public void ShowRandomQuote()
     {
         var pool = Character == CharacterKind.GwenMiniCartoon ? GwenQuotes : YasuoQuotes;
-        QuoteText.Text = pool[Random.Shared.Next(pool.Length)];
+        ShowQuote(pool[Random.Shared.Next(pool.Length)]);
+    }
+
+    private void ShowQuote(string text)
+    {
+        QuoteText.Text = text;
         QuoteBubble.Visibility = Visibility.Visible;
-        _quoteRemaining = 2.6;
-        _framePopTimer = 0.22;
+        _quoteRemaining = 2.2;
     }
 
     private void OnRendering(object? sender, EventArgs e)
@@ -141,8 +237,8 @@ public partial class YasuoChibiCanvas : System.Windows.Controls.UserControl
         if (IsPaused) return;
 
         _elapsedSeconds += dt;
-        if (_framePopTimer > 0) _framePopTimer = Math.Max(0, _framePopTimer - dt);
-
+        UpdateStateMachine(dt);
+        UpdateEnemyAndTornado(dt);
         UpdateCharacterAnimation(_elapsedSeconds);
         _particleSystem.Update(dt);
         RenderParticles();
@@ -150,64 +246,292 @@ public partial class YasuoChibiCanvas : System.Windows.Controls.UserControl
         if (_quoteRemaining > 0)
         {
             _quoteRemaining -= dt;
-            if (_quoteRemaining <= 0)
+            if (_quoteRemaining <= 0) QuoteBubble.Visibility = Visibility.Collapsed;
+        }
+
+        if (_masteryRemaining > 0)
+        {
+            _masteryRemaining -= dt;
+            Canvas.SetTop(MasteryBadge, 12 + Math.Sin(_elapsedSeconds * 8.0) * 3.0);
+            if (_masteryRemaining <= 0) MasteryBadge.Visibility = Visibility.Collapsed;
+        }
+    }
+
+    private void UpdateStateMachine(double dt)
+    {
+        if (!IsRoaming && _activeEnemy is null && MotionState == PetMotionState.Walk)
+        {
+            MotionState = PetMotionState.Kneel;
+            return;
+        }
+
+        _stateTimer -= dt;
+
+        if (MotionState == PetMotionState.Walk)
+        {
+            _walkAnim += dt * 7.5;
+            if (IsRoaming)
             {
-                QuoteBubble.Visibility = Visibility.Collapsed;
+                double speed = Character == CharacterKind.GwenMiniCartoon ? 58.0 : 50.0;
+                HorizontalMoveRequested?.Invoke(FacingDirection * speed * dt);
+            }
+
+            _encounterCooldown -= dt;
+            if (_encounterCooldown <= 0)
+            {
+                var kinds = Enum.GetValues<EnemyKind>();
+                SpawnEnemy(kinds[Random.Shared.Next(kinds.Length)]);
+                _encounterCooldown = 4.5 + Random.Shared.NextDouble() * 3.5;
+                return;
+            }
+
+            if (_stateTimer <= 0)
+            {
+                MotionState = Character == CharacterKind.YasuoDying ? PetMotionState.Flute : PetMotionState.Kneel;
+                _stateTimer = 2.2;
+            }
+        }
+        else if (MotionState == PetMotionState.Flute)
+        {
+            if (_stateTimer <= 0)
+            {
+                MotionState = PetMotionState.Walk;
+                _stateTimer = 2.4;
+            }
+        }
+        else if (MotionState == PetMotionState.Chase)
+        {
+            if (_activeEnemy is null) { MotionState = PetMotionState.Walk; _stateTimer = 2.0; return; }
+            _walkAnim += dt * 9.0;
+            if (_stateTimer <= 1.2)
+            {
+                MotionState = PetMotionState.DashE;
+                _stateTimer = 0.25;
+            }
+        }
+        else if (MotionState == PetMotionState.DashE)
+        {
+            if (_stateTimer <= 0)
+            {
+                if (Character == CharacterKind.GwenMiniCartoon)
+                {
+                    MotionState = PetMotionState.StabQ;
+                    _stateTimer = 0.65;
+                    ShowQuote("Snip, snip!");
+                    ClearEnemyWithMastery();
+                }
+                else if (_qStacks >= 2)
+                {
+                    _qStacks = 0;
+                    MotionState = PetMotionState.CastQ3;
+                    _stateTimer = 0.35;
+                    ShowQuote("Hasaki!!");
+                    _tornadoActive = true;
+                    _tornadoX = 120 + FacingDirection * 18;
+                    _tornadoVx = FacingDirection * 180;
+                    _tornadoAge = 0;
+                }
+                else
+                {
+                    _qStacks++;
+                    MotionState = PetMotionState.StabQ;
+                    _stateTimer = 0.32;
+                }
+            }
+        }
+        else if (MotionState == PetMotionState.StabQ)
+        {
+            if (_stateTimer <= 0)
+            {
+                MotionState = _activeEnemy is not null ? PetMotionState.DashE : PetMotionState.Walk;
+                _stateTimer = 0.3;
+            }
+        }
+        else if (MotionState == PetMotionState.CastQ3)
+        {
+            if (_stateTimer <= 0)
+            {
+                if (_enemyAirborne)
+                {
+                    MotionState = PetMotionState.UltR;
+                    _stateTimer = 0.85;
+                    ShowQuote("Sorye ge ton!!");
+                }
+                else
+                {
+                    MotionState = PetMotionState.Kneel;
+                    _stateTimer = 2.2;
+                }
+            }
+        }
+        else if (MotionState == PetMotionState.UltR)
+        {
+            if (_stateTimer <= 0)
+            {
+                ClearEnemyWithMastery();
+                MotionState = PetMotionState.Kneel;
+                _stateTimer = 2.4;
+                ShowQuote("0/10... Gió lạnh quá...");
+            }
+        }
+        else if (MotionState == PetMotionState.Kneel)
+        {
+            if (_stateTimer <= 0)
+            {
+                MotionState = PetMotionState.Walk;
+                _stateTimer = 2.6;
+                if (Random.Shared.NextDouble() < 0.45) FacingDirection *= -1;
             }
         }
     }
 
-    private void ApplyCurrentSprite(int gwenFrameIndex)
+    private void ClearEnemyWithMastery()
+    {
+        _activeEnemy = null;
+        _enemyAirborne = false;
+        EnemySprite.Visibility = Visibility.Collapsed;
+        _masteryRemaining = 2.0;
+        MasteryBadge.Visibility = Visibility.Visible;
+    }
+
+    private void UpdateEnemyAndTornado(double dt)
+    {
+        if (_tornadoActive)
+        {
+            _tornadoAge += dt;
+            _tornadoX += _tornadoVx * dt;
+            double enemyScreenX = 120 + _enemyX;
+            if (_activeEnemy is not null && !_enemyAirborne && Math.Abs(_tornadoX - enemyScreenX) < 36)
+            {
+                _enemyAirborne = true;
+                _enemyVy = -260;
+            }
+            if (_tornadoAge > 0.9 || _tornadoX < -20 || _tornadoX > 260)
+            {
+                _tornadoActive = false;
+            }
+        }
+
+        if (_activeEnemy is not null)
+        {
+            if (_enemyAirborne)
+            {
+                _enemyVy += 420 * dt;
+                _enemyY += _enemyVy * dt;
+                _enemyRot += 360 * dt;
+                if (_enemyY >= 0)
+                {
+                    _enemyY = 0; _enemyVy = 0; _enemyAirborne = false; _enemyRot = 0;
+                }
+            }
+            Canvas.SetLeft(EnemySprite, 82 + _enemyX);
+            EnemyTranslate.Y = _enemyY;
+            EnemyRotate.Angle = _enemyRot;
+        }
+    }
+
+    private void ApplySprite(int idx)
     {
         if (Character == CharacterKind.GwenMiniCartoon)
         {
-            YasuoSprite.Source = _gwenFrames[Math.Clamp(gwenFrameIndex, 0, 3)];
+            YasuoSprite.Source = _gwenFrames[Math.Clamp(idx, 0, 3)];
         }
         else
         {
-            YasuoSprite.Source = _yasuoFrame;
+            YasuoSprite.Source = _yasuoFrames[Math.Clamp(idx, 0, 7)];
         }
     }
 
     private void UpdateCharacterAnimation(double t)
     {
+        FacingScale.ScaleX = FacingDirection;
+
+        int spriteIdx;
         if (Character == CharacterKind.GwenMiniCartoon)
         {
-            int seqIdx = (int)(t / GwenFrameDuration) % GwenSequence.Length;
-            int frameIdx = GwenSequence[seqIdx];
-            if (frameIdx != _lastGwenFrameIndex)
+            spriteIdx = MotionState switch
             {
-                _lastGwenFrameIndex = frameIdx;
-                _framePopTimer = 0.16;
-                ApplyCurrentSprite(frameIdx);
-            }
-
-            // Cute cartoon squash & bounce on frame switch + subtle idle sway
-            double pop = _framePopTimer > 0 ? Math.Sin((_framePopTimer / 0.16) * Math.PI) * 0.06 : 0.0;
-            double bob = Math.Sin(t * 4.2) * 0.02;
-            BreathScale.ScaleY = 1.0 + bob - pop;
-            BreathScale.ScaleX = 1.0 - bob * 0.5 + pop * 0.8;
-            BreathRotate.Angle = frameIdx == 2 ? Math.Sin(t * 14.0) * 2.2 : Math.Sin(t * 3.0) * 1.4;
-            ShiverTransform.X = 0;
-            GroundAura.Opacity = 0.55 + Math.Sin(t * 2.8) * 0.25;
-            return;
+                PetMotionState.Walk or PetMotionState.Chase or PetMotionState.DashE => ((int)_walkAnim) % 2,
+                PetMotionState.StabQ => 2,
+                _ => 3
+            };
+        }
+        else
+        {
+            spriteIdx = MotionState switch
+            {
+                PetMotionState.Walk or PetMotionState.Chase => ((int)_walkAnim) % 2,
+                PetMotionState.DashE => 4,
+                PetMotionState.StabQ or PetMotionState.CastQ3 => 5,
+                PetMotionState.UltR => 6,
+                PetMotionState.Flute => 7,
+                _ => 3 // Kneel exhausted 0/10
+            };
         }
 
-        // Yasuo Dying: Ragged, exhausted breathing cadence
-        double breath = Math.Sin(t * 2.6) * 0.72 + Math.Sin(t * 5.3) * 0.28;
-        BreathScale.ScaleY = 1.0 + breath * 0.028;
-        BreathScale.ScaleX = 1.0 - breath * 0.014;
-        BreathRotate.Angle = breath * 1.3;
+        if (spriteIdx != _lastSpriteIndex)
+        {
+            _lastSpriteIndex = spriteIdx;
+            ApplySprite(spriteIdx);
+        }
 
-        double shiverCycle = t % 4.5;
-        ShiverTransform.X = shiverCycle < 0.35 ? Math.Sin(t * 65.0) * 1.0 : 0;
-        GroundAura.Opacity = 0.45 + Math.Sin(t * 2.1) * 0.28;
+        if (MotionState == PetMotionState.UltR)
+        {
+            PetTranslate.X = _enemyX + Math.Sin(t * 28.0) * 10.0;
+            PetTranslate.Y = -48.0 + Math.Cos(t * 22.0) * 6.0;
+            BreathScale.ScaleX = 1.0;
+            BreathScale.ScaleY = 1.0;
+            BreathRotate.Angle = 0;
+        }
+        else if (MotionState == PetMotionState.DashE)
+        {
+            PetTranslate.X = FacingDirection * 18.0;
+            PetTranslate.Y = 0;
+        }
+        else if (MotionState == PetMotionState.Walk || MotionState == PetMotionState.Chase)
+        {
+            PetTranslate.X = 0;
+            PetTranslate.Y = (spriteIdx == 1) ? -3.0 : 0.0;
+            BreathScale.ScaleX = 1.0;
+            BreathScale.ScaleY = 1.0;
+            BreathRotate.Angle = 0;
+        }
+        else
+        {
+            PetTranslate.X = 0;
+            PetTranslate.Y = 0;
+            double breath = Math.Sin(t * 2.8) * 0.7 + Math.Sin(t * 5.4) * 0.3;
+            BreathScale.ScaleY = 1.0 + breath * 0.025;
+            BreathScale.ScaleX = 1.0 - breath * 0.012;
+            BreathRotate.Angle = breath * 1.1;
+        }
     }
 
     private void RenderParticles()
     {
         BackParticleLayer.Children.Clear();
         FrontParticleLayer.Children.Clear();
+
+        if (_tornadoActive)
+        {
+            for (int r = 0; r < 5; r++)
+            {
+                double rx = 10 + r * 4 + Math.Sin(_tornadoAge * 18 + r) * 3;
+                var ring = new Ellipse
+                {
+                    Width = rx * 2,
+                    Height = 8,
+                    Stroke = new SolidColorBrush(r % 2 == 0
+                        ? Color.FromRgb(186, 230, 253)
+                        : Color.FromRgb(56, 189, 248)),
+                    StrokeThickness = 2.5,
+                    Opacity = 0.85
+                };
+                Canvas.SetLeft(ring, _tornadoX - rx);
+                Canvas.SetTop(ring, 144 - r * 14);
+                FrontParticleLayer.Children.Add(ring);
+            }
+        }
 
         foreach (var p in _particleSystem.Particles)
         {

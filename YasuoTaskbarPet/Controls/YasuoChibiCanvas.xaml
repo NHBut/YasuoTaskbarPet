@@ -1,55 +1,75 @@
 <UserControl x:Class="YasuoTaskbarPet.Controls.YasuoChibiCanvas"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-             Width="160"
-             Height="150"
+             Width="240"
+             Height="170"
              Background="Transparent">
-    <Canvas x:Name="RootCanvas" Width="160" Height="150" ClipToBounds="False">
-        <!-- Back particles (wind streaks & rising spirit wisps) -->
-        <Canvas x:Name="BackParticleLayer" Width="160" Height="150" IsHitTestVisible="False"/>
+    <Canvas x:Name="RootCanvas" Width="240" Height="170" ClipToBounds="False">
+        <!-- Back particles & wind walls / tornados -->
+        <Canvas x:Name="BackParticleLayer" Width="240" Height="170" IsHitTestVisible="False"/>
 
-        <!-- Faint dying aura on the taskbar surface -->
-        <Ellipse x:Name="GroundAura"
-                 Canvas.Left="30" Canvas.Top="128"
-                 Width="100" Height="16"
-                 IsHitTestVisible="False">
-            <Ellipse.Fill>
-                <RadialGradientBrush>
-                    <GradientStop Color="#887DD3FC" Offset="0.0"/>
-                    <GradientStop Color="#3538BDF8" Offset="0.55"/>
-                    <GradientStop Color="#000EA5E9" Offset="1.0"/>
-                </RadialGradientBrush>
-            </Ellipse.Fill>
-        </Ellipse>
+        <!-- Faint ground shadow -->
+        <Ellipse x:Name="GroundShadow" Canvas.Left="76" Canvas.Top="152" Width="88" Height="11" Fill="#5A000000" IsHitTestVisible="False"/>
 
-        <!-- Ground shadow -->
-        <Ellipse Canvas.Left="40" Canvas.Top="132" Width="80" Height="11" Fill="#5A000000" IsHitTestVisible="False"/>
-
-        <!-- High-Res Chibi Yasuo Sprite with breathing & shiver transforms anchored at feet/katana -->
-        <Image x:Name="YasuoSprite"
-               Source="pack://application:,,,/Assets/yasuo_chibi_dying.png"
-               Width="140"
-               Height="140"
-               Canvas.Left="10"
-               Canvas.Top="4"
+        <!-- Enemy Sprite (Teemo / Cannon Minion / Scuttle Crab / Dummy) -->
+        <Image x:Name="EnemySprite"
+               Width="76"
+               Height="76"
+               Canvas.Left="150"
+               Canvas.Top="84"
                Stretch="Uniform"
-               RenderOptions.BitmapScalingMode="HighQuality"
+               Visibility="Collapsed"
+               RenderOptions.BitmapScalingMode="NearestNeighbor"
                SnapsToDevicePixels="True">
             <Image.RenderTransform>
                 <TransformGroup>
-                    <ScaleTransform x:Name="BreathScale" CenterX="70" CenterY="136" ScaleX="1" ScaleY="1"/>
-                    <RotateTransform x:Name="BreathRotate" CenterX="70" CenterY="136" Angle="0"/>
-                    <TranslateTransform x:Name="ShiverTransform" X="0" Y="0"/>
+                    <ScaleTransform x:Name="EnemyFacingScale" CenterX="38" CenterY="38" ScaleX="1" ScaleY="1"/>
+                    <RotateTransform x:Name="EnemyRotate" CenterX="38" CenterY="38" Angle="0"/>
+                    <TranslateTransform x:Name="EnemyTranslate" X="0" Y="0"/>
                 </TransformGroup>
             </Image.RenderTransform>
         </Image>
 
-        <!-- Front particles (maple leaves & foreground wisps) -->
-        <Canvas x:Name="FrontParticleLayer" Width="160" Height="150" IsHitTestVisible="False"/>
+        <!-- Main Pet Sprite (Yasuo 8-frame / Gwen 4-frame) -->
+        <Image x:Name="YasuoSprite"
+               Source="pack://application:,,,/Assets/yasuo_frame_1.png"
+               Width="110"
+               Height="110"
+               Canvas.Left="65"
+               Canvas.Top="50"
+               Stretch="Uniform"
+               RenderOptions.BitmapScalingMode="NearestNeighbor"
+               SnapsToDevicePixels="True">
+            <Image.RenderTransform>
+                <TransformGroup>
+                    <ScaleTransform x:Name="FacingScale" CenterX="55" CenterY="55" ScaleX="1" ScaleY="1"/>
+                    <ScaleTransform x:Name="BreathScale" CenterX="55" CenterY="106" ScaleX="1" ScaleY="1"/>
+                    <RotateTransform x:Name="BreathRotate" CenterX="55" CenterY="106" Angle="0"/>
+                    <TranslateTransform x:Name="PetTranslate" X="0" Y="0"/>
+                </TransformGroup>
+            </Image.RenderTransform>
+        </Image>
 
-        <!-- Optional Quote Bubble -->
+        <!-- Front VFX & Floating Combat Text / Mastery 7 -->
+        <Canvas x:Name="FrontParticleLayer" Width="240" Height="170" IsHitTestVisible="False"/>
+
+        <!-- Mastery 7 Badge -->
+        <Border x:Name="MasteryBadge"
+                Canvas.Left="104" Canvas.Top="14"
+                Width="26" Height="26"
+                CornerRadius="13"
+                Background="#0EA5E9"
+                BorderBrush="#FDE047"
+                BorderThickness="2"
+                Visibility="Collapsed"
+                IsHitTestVisible="False">
+            <TextBlock Text="7" Foreground="#FEF08A" FontWeight="Bold" FontSize="13"
+                       HorizontalAlignment="Center" VerticalAlignment="Center"/>
+        </Border>
+
+        <!-- Quote Bubble -->
         <Border x:Name="QuoteBubble"
-                Canvas.Left="8" Canvas.Top="2"
+                Canvas.Left="30" Canvas.Top="8"
                 Background="#EE0F172A"
                 BorderBrush="#7DD3FC"
                 BorderThickness="1.2"
@@ -61,7 +81,7 @@
                        Foreground="#E0F2FE"
                        FontSize="10.5"
                        FontWeight="SemiBold"
-                       Text="Hasaki..."/>
+                       Text="Hasaki!"/>
         </Border>
     </Canvas>
 </UserControl>

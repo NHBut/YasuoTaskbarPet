@@ -11,8 +11,8 @@ namespace YasuoTaskbarPet.Views;
 
 public partial class TaskbarOverlayWindow : Window
 {
-    private const double BaseWidth = 160.0;
-    private const double BaseHeight = 150.0;
+    private const double BaseWidth = 240.0;
+    private const double BaseHeight = 170.0;
 
     private readonly SettingsService _settingsService;
     private readonly AppSettings _settings;
@@ -47,7 +47,26 @@ public partial class TaskbarOverlayWindow : Window
         MouseLeftButtonUp += OnMouseLeftButtonUp;
         MouseRightButtonUp += OnMouseRightButtonUp;
 
+        YasuoCanvas.HorizontalMoveRequested += OnHorizontalMoveRequested;
         SystemEvents.DisplaySettingsChanged += OnDisplaySettingsChanged;
+    }
+
+    private void OnHorizontalMoveRequested(double dx)
+    {
+        if (_isDragging) return;
+        double maxX = Math.Max(0, SystemParameters.PrimaryScreenWidth - Width);
+        double nextLeft = Left + dx;
+        if (nextLeft <= 0)
+        {
+            nextLeft = 0;
+            YasuoCanvas.FacingDirection = 1;
+        }
+        else if (nextLeft >= maxX)
+        {
+            nextLeft = maxX;
+            YasuoCanvas.FacingDirection = -1;
+        }
+        Left = nextLeft;
     }
 
     private void OnSourceInitialized(object? sender, EventArgs e)
@@ -65,6 +84,7 @@ public partial class TaskbarOverlayWindow : Window
     private void OnClosed(object? sender, EventArgs e)
     {
         _snapTimer.Stop();
+        YasuoCanvas.HorizontalMoveRequested -= OnHorizontalMoveRequested;
         SystemEvents.DisplaySettingsChanged -= OnDisplaySettingsChanged;
     }
 
@@ -78,6 +98,7 @@ public partial class TaskbarOverlayWindow : Window
         Width = BaseWidth * settings.Scale;
         Height = BaseHeight * settings.Scale;
         YasuoCanvas.Character = settings.Character;
+        YasuoCanvas.IsRoaming = settings.IsRoaming;
         YasuoCanvas.IsPaused = settings.IsPaused;
         YasuoCanvas.WindIntensity = settings.WindIntensity;
         ApplyClickThrough(settings.IsClickThrough);

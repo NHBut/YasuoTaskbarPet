@@ -31,5 +31,7 @@ public sealed class AppSettings
 
     public bool ShowQuotesOnClick { get; set; } = true;
 
-    public CharacterKind Character { get; set; } = CharacterKind.GwenMiniCartoon;
+    public bool IsRoaming { get; set; } = true;
+
+    public CharacterKind Character { get; set; } = CharacterKind.YasuoDying;
 }

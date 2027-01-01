@@ -10,15 +10,26 @@
     <EnableWindowsTargeting>true</EnableWindowsTargeting>
     <AssemblyName>YasuoTaskbarPet</AssemblyName>
     <RootNamespace>YasuoTaskbarPet</RootNamespace>
-    <Version>1.2.0</Version>
+    <Version>2.0.0</Version>
   </PropertyGroup>
 
   <ItemGroup>
-    <Resource Include="Assets\yasuo_chibi_dying.png" />
+    <Resource Include="Assets\yasuo_frame_1.png" />
+    <Resource Include="Assets\yasuo_frame_2.png" />
+    <Resource Include="Assets\yasuo_frame_3.png" />
+    <Resource Include="Assets\yasuo_frame_4.png" />
+    <Resource Include="Assets\yasuo_dash.png" />
+    <Resource Include="Assets\yasuo_stab.png" />
+    <Resource Include="Assets\yasuo_ult.png" />
+    <Resource Include="Assets\yasuo_flute.png" />
     <Resource Include="Assets\gwen_frame_1.png" />
     <Resource Include="Assets\gwen_frame_2.png" />
     <Resource Include="Assets\gwen_frame_3.png" />
     <Resource Include="Assets\gwen_frame_4.png" />
+    <Resource Include="Assets\enemy_teemo.png" />
+    <Resource Include="Assets\enemy_cannon.png" />
+    <Resource Include="Assets\enemy_crab.png" />
+    <Resource Include="Assets\enemy_dummy.png" />
   </ItemGroup>
 
 </Project>
