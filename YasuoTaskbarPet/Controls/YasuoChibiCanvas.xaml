@@ -1,0 +1,233 @@
+<UserControl x:Class="YasuoTaskbarPet.Controls.YasuoChibiCanvas"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             Width="160"
+             Height="140"
+             Background="Transparent">
+    <Canvas x:Name="RootCanvas" Width="160" Height="140" ClipToBounds="False">
+        <!-- Back particles (wind streaks & distant wisps) -->
+        <Canvas x:Name="BackParticleLayer" Width="160" Height="140" IsHitTestVisible="False"/>
+
+        <!-- Faint dying aura on the taskbar surface -->
+        <Ellipse x:Name="GroundAura"
+                 Canvas.Left="40" Canvas.Top="118"
+                 Width="80" Height="14"
+                 IsHitTestVisible="False">
+            <Ellipse.Fill>
+                <RadialGradientBrush>
+                    <GradientStop Color="#707DD3FC" Offset="0.0"/>
+                    <GradientStop Color="#2838BDF8" Offset="0.55"/>
+                    <GradientStop Color="#000EA5E9" Offset="1.0"/>
+                </RadialGradientBrush>
+            </Ellipse.Fill>
+        </Ellipse>
+
+        <!-- Shadow on taskbar -->
+        <Ellipse Canvas.Left="46" Canvas.Top="122" Width="68" Height="10" Fill="#55000000" IsHitTestVisible="False"/>
+
+        <!-- Character Root -->
+        <Canvas x:Name="CharacterGroup" Width="160" Height="140">
+            <Canvas.RenderTransform>
+                <TransformGroup>
+                    <TranslateTransform x:Name="ShiverTransform" X="0" Y="0"/>
+                </TransformGroup>
+            </Canvas.RenderTransform>
+
+            <!-- Flowing Scarf (behind torso) -->
+            <Path x:Name="ScarfPath"
+                  Stroke="#1E293B"
+                  StrokeThickness="1.6"
+                  StrokeLineJoin="Round"
+                  Fill="#3B82F6"
+                  Data="M 68,82 C 50,86 35,96 22,92 C 30,100 48,100 66,91 Z">
+                <Path.RenderTransform>
+                    <RotateTransform x:Name="ScarfRotate" CenterX="68" CenterY="84" Angle="0"/>
+                </Path.RenderTransform>
+            </Path>
+            <!-- Scarf gold trim -->
+            <Path x:Name="ScarfTrimPath"
+                  Stroke="#F59E0B"
+                  StrokeThickness="1.5"
+                  StrokeStartLineCap="Round"
+                  StrokeEndLineCap="Round"
+                  Data="M 65,89 C 48,95 33,96 24,92">
+                <Path.RenderTransform>
+                    <RotateTransform x:Name="ScarfTrimRotate" CenterX="68" CenterY="84" Angle="0"/>
+                </Path.RenderTransform>
+            </Path>
+
+            <!-- Kneeling Legs & Sandals (static anchor on taskbar) -->
+            <Canvas>
+                <!-- Back kneeling knee -->
+                <Path Fill="#1E293B" Stroke="#0F172A" StrokeThickness="1.8" StrokeLineJoin="Round"
+                      Data="M 62,108 L 54,122 L 68,125 L 74,112 Z"/>
+                <!-- Front bent leg -->
+                <Path Fill="#334155" Stroke="#0F172A" StrokeThickness="1.8" StrokeLineJoin="Round"
+                      Data="M 74,104 L 94,108 L 92,125 L 78,125 L 80,113 L 70,111 Z"/>
+                <!-- Foot / Sandal -->
+                <Path Fill="#78350F" Stroke="#0F172A" StrokeThickness="1.5"
+                      Data="M 77,124 L 95,124 L 96,128 L 76,128 Z"/>
+                <Path Fill="#94A3B8" Stroke="#0F172A" StrokeThickness="1.2"
+                      Data="M 52,121 L 67,124 L 66,128 L 51,125 Z"/>
+            </Canvas>
+
+            <!-- Katana planted vertically into taskbar -->
+            <Canvas x:Name="KatanaGroup">
+                <!-- Blade -->
+                <Polygon Points="96,74 100,74 99,127 97,127"
+                         Fill="#E2E8F0" Stroke="#334155" StrokeThickness="1.4"/>
+                <!-- Blade shine -->
+                <Line X1="97.5" Y1="76" X2="97.5" Y2="124" Stroke="#FFFFFF" StrokeThickness="0.9" Opacity="0.8"/>
+                <!-- Tsuba (guard) -->
+                <Ellipse Canvas.Left="91" Canvas.Top="71" Width="14" Height="5"
+                         Fill="#D97706" Stroke="#451A03" StrokeThickness="1.3"/>
+                <!-- Hilt (Tsuka) -->
+                <Rectangle Canvas.Left="95.5" Canvas.Top="56" Width="5" Height="16" RadiusX="1.5" RadiusY="1.5"
+                           Fill="#1E293B" Stroke="#0F172A" StrokeThickness="1.3"/>
+                <!-- Hilt diamond wrap -->
+                <Line X1="96" Y1="60" X2="100" Y2="63" Stroke="#38BDF8" StrokeThickness="1.1"/>
+                <Line X1="100" Y1="63" X2="96" Y2="66" Stroke="#38BDF8" StrokeThickness="1.1"/>
+                <Line X1="96" Y1="66" X2="100" Y2="69" Stroke="#38BDF8" StrokeThickness="1.1"/>
+            </Canvas>
+
+            <!-- Breathing Upper Body Group -->
+            <Canvas x:Name="TorsoGroup" Width="160" Height="140">
+                <Canvas.RenderTransform>
+                    <TransformGroup>
+                        <TranslateTransform x:Name="BreathTranslate" X="0" Y="0"/>
+                        <RotateTransform x:Name="BreathRotate" CenterX="80" CenterY="108" Angle="0"/>
+                    </TransformGroup>
+                </Canvas.RenderTransform>
+
+                <!-- Haori / Tunic -->
+                <Path Fill="#1E3A8A" Stroke="#0F172A" StrokeThickness="1.8" StrokeLineJoin="Round"
+                      Data="M 64,78 C 60,90 60,104 64,110 L 88,110 C 92,102 91,88 86,78 Z"/>
+                <!-- Bare chest / bandage wrap -->
+                <Path Fill="#FDE68A" Stroke="#0F172A" StrokeThickness="1.5"
+                      Data="M 73,79 L 83,79 L 80,96 L 74,96 Z"/>
+                <!-- Chest bandage -->
+                <Path Fill="#F8FAFC" Stroke="#64748B" StrokeThickness="1.0"
+                      Data="M 72,84 L 83,87 L 82,92 L 73,89 Z"/>
+                <!-- Belt / Sash -->
+                <Path Fill="#B45309" Stroke="#451A03" StrokeThickness="1.4"
+                      Data="M 63,103 L 89,103 L 88,108 L 64,108 Z"/>
+
+                <!-- Silver Shoulder Pauldron (Left shoulder) -->
+                <Path Fill="#94A3B8" Stroke="#1E293B" StrokeThickness="1.6" StrokeLineJoin="Round"
+                      Data="M 58,77 C 56,70 67,69 72,76 L 69,85 C 63,86 59,83 58,77 Z"/>
+                <Path Fill="#CBD5E1" Opacity="0.7"
+                      Data="M 60,76 C 60,72 66,72 69,76 L 64,79 Z"/>
+
+                <!-- Arms & Hands gripping katana hilt -->
+                <!-- Back arm -->
+                <Path Fill="#1E3A8A" Stroke="#0F172A" StrokeThickness="1.6" StrokeLineJoin="Round"
+                      Data="M 83,80 C 90,76 94,68 97,65 L 94,62 C 89,65 85,72 80,76 Z"/>
+                <!-- Front arm -->
+                <Path Fill="#1D4ED8" Stroke="#0F172A" StrokeThickness="1.6" StrokeLineJoin="Round"
+                      Data="M 66,81 C 74,83 86,74 96,68 L 94,63 C 85,68 75,75 68,75 Z"/>
+                <!-- Hands on hilt -->
+                <Ellipse Canvas.Left="93" Canvas.Top="60" Width="8" Height="7"
+                         Fill="#FDE68A" Stroke="#0F172A" StrokeThickness="1.4"/>
+                <Ellipse Canvas.Left="94" Canvas.Top="65" Width="7.5" Height="6.5"
+                         Fill="#FDE68A" Stroke="#0F172A" StrokeThickness="1.4"/>
+
+                <!-- Head Group (tilts slightly forward when panting) -->
+                <Canvas x:Name="HeadGroup" Width="160" Height="140">
+                    <Canvas.RenderTransform>
+                        <RotateTransform x:Name="HeadRotate" CenterX="78" CenterY="74" Angle="4"/>
+                    </Canvas.RenderTransform>
+
+                    <!-- Spiky Ponytail (animated) -->
+                    <Path x:Name="PonytailPath"
+                          Fill="#1E293B" Stroke="#0F172A" StrokeThickness="1.7" StrokeLineJoin="Round"
+                          Data="M 62,48 C 48,40 34,44 26,56 C 36,54 44,56 48,62 C 39,62 32,66 28,73 C 40,70 52,66 64,56 Z">
+                        <Path.RenderTransform>
+                            <RotateTransform x:Name="PonytailRotate" CenterX="63" CenterY="52" Angle="0"/>
+                        </Path.RenderTransform>
+                    </Path>
+                    <!-- Ponytail cloth tie -->
+                    <Ellipse Canvas.Left="59" Canvas.Top="48" Width="7" Height="8"
+                             Fill="#E2E8F0" Stroke="#334155" StrokeThickness="1.2"/>
+
+                    <!-- Chibi Head Base -->
+                    <Ellipse Canvas.Left="59" Canvas.Top="36" Width="40" Height="38"
+                             Fill="#FDE68A" Stroke="#0F172A" StrokeThickness="1.8"/>
+
+                    <!-- Exhausted blush / bruise / scratch -->
+                    <Line X1="65" Y1="61" X2="70" Y2="59" Stroke="#EF4444" StrokeThickness="1.3" Opacity="0.75"/>
+                    <Line X1="66" Y1="63" X2="70" Y2="62" Stroke="#EF4444" StrokeThickness="1.1" Opacity="0.65"/>
+
+                    <!-- Half-lidded tired eyes -->
+                    <Canvas x:Name="EyesGroup">
+                        <!-- Left eye -->
+                        <Path Fill="#FFFFFF" Stroke="#0F172A" StrokeThickness="1.3"
+                              Data="M 68,55 Q 72,58 76,55 Q 72,53 68,55 Z"/>
+                        <Ellipse Canvas.Left="70.5" Canvas.Top="54" Width="3.5" Height="3.5" Fill="#1E293B"/>
+                        <!-- Half-closed eyelid -->
+                        <Line X1="67" Y1="54" X2="77" Y2="55.5" Stroke="#0F172A" StrokeThickness="2.0" StrokeStartLineCap="Round" StrokeEndLineCap="Round"/>
+
+                        <!-- Right eye -->
+                        <Path Fill="#FFFFFF" Stroke="#0F172A" StrokeThickness="1.3"
+                              Data="M 83,55 Q 87,58 91,55 Q 87,53 83,55 Z"/>
+                        <Ellipse Canvas.Left="85.5" Canvas.Top="54" Width="3.5" Height="3.5" Fill="#1E293B"/>
+                        <!-- Half-closed eyelid -->
+                        <Line X1="82" Y1="55.5" X2="92" Y2="54" Stroke="#0F172A" StrokeThickness="2.0" StrokeStartLineCap="Round" StrokeEndLineCap="Round"/>
+                    </Canvas>
+
+                    <!-- Blinking closed eyes overlay -->
+                    <Canvas x:Name="ClosedEyesGroup" Visibility="Collapsed">
+                        <Path Stroke="#0F172A" StrokeThickness="1.8" StrokeStartLineCap="Round" StrokeEndLineCap="Round"
+                              Data="M 68,55 Q 72,57.5 76,55"/>
+                        <Path Stroke="#0F172A" StrokeThickness="1.8" StrokeStartLineCap="Round" StrokeEndLineCap="Round"
+                              Data="M 83,55 Q 87,57.5 91,55"/>
+                    </Canvas>
+
+                    <!-- Furrowed eyebrows -->
+                    <Line X1="68" Y1="50" X2="76" Y2="52" Stroke="#0F172A" StrokeThickness="1.6" StrokeStartLineCap="Round"/>
+                    <Line X1="91" Y1="50" X2="83" Y2="52" Stroke="#0F172A" StrokeThickness="1.6" StrokeStartLineCap="Round"/>
+
+                    <!-- Panting open mouth -->
+                    <Ellipse x:Name="MouthShape" Canvas.Left="77.5" Canvas.Top="64" Width="5" Height="3.5"
+                             Fill="#7F1D1D" Stroke="#0F172A" StrokeThickness="1.1"/>
+
+                    <!-- Chibi Sweat Drop -->
+                    <Path x:Name="SweatDrop"
+                          Fill="#7DD3FC" Stroke="#0284C7" StrokeThickness="1.0"
+                          Data="M 94,45 C 94,45 97,50 97,52 C 97,53.6 95.6,55 94,55 C 92.4,55 91,53.6 91,52 C 91,50 94,45 94,45 Z"/>
+
+                    <!-- Spiky Front & Top Hair -->
+                    <Path Fill="#1E293B" Stroke="#0F172A" StrokeThickness="1.7" StrokeLineJoin="Round"
+                          Data="M 57,50
+                                C 55,40 62,31 72,30
+                                L 74,23 L 81,30
+                                L 89,25 L 91,33
+                                C 99,36 102,44 100,52
+                                L 95,46 L 91,50 L 86,43 L 80,51 L 75,44 L 68,51 L 63,45 Z"/>
+                    <!-- Hair highlight -->
+                    <Path Stroke="#475569" StrokeThickness="1.4" StrokeStartLineCap="Round" StrokeEndLineCap="Round"
+                          Data="M 67,37 Q 78,33 89,38"/>
+                </Canvas>
+            </Canvas>
+        </Canvas>
+
+        <!-- Front particles (maple leaves & foreground wisps) -->
+        <Canvas x:Name="FrontParticleLayer" Width="160" Height="140" IsHitTestVisible="False"/>
+
+        <!-- Optional Quote Bubble -->
+        <Border x:Name="QuoteBubble"
+                Canvas.Left="8" Canvas.Top="2"
+                Background="#EE0F172A"
+                BorderBrush="#7DD3FC"
+                BorderThickness="1.2"
+                CornerRadius="8"
+                Padding="7,4"
+                Visibility="Collapsed"
+                IsHitTestVisible="False">
+            <TextBlock x:Name="QuoteText"
+                       Foreground="#E0F2FE"
+                       FontSize="10.5"
+                       FontWeight="SemiBold"
+                       Text="Hasaki..."/>
+        </Border>
+    </Canvas>
+</UserControl>
