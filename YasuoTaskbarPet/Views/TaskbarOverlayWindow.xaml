@@ -4,7 +4,7 @@
         xmlns:controls="clr-namespace:YasuoTaskbarPet.Controls"
         Title="Yasuo Chibi Taskbar Pet"
         Width="160"
-        Height="140"
+        Height="150"
         WindowStyle="None"
         AllowsTransparency="True"
         Background="Transparent"

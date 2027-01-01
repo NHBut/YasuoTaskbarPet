@@ -12,7 +12,7 @@ namespace YasuoTaskbarPet.Views;
 public partial class TaskbarOverlayWindow : Window
 {
     private const double BaseWidth = 160.0;
-    private const double BaseHeight = 140.0;
+    private const double BaseHeight = 150.0;
 
     private readonly SettingsService _settingsService;
     private readonly AppSettings _settings;
