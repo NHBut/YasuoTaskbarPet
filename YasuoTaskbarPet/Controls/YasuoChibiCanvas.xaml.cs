@@ -659,15 +659,16 @@ public partial class YasuoChibiCanvas : System.Windows.Controls.UserControl
             {
                 Points = new PointCollection
                 {
-                    new System.Windows.Point(_tornadoX - 8, 154),
-                    new System.Windows.Point(_tornadoX - 30, 62),
-                    new System.Windows.Point(_tornadoX + 30, 62),
-                    new System.Windows.Point(_tornadoX + 8, 154)
+                    new System.Windows.Point(_tornadoX - 10, 154),
+                    new System.Windows.Point(_tornadoX - 32, 60),
+                    new System.Windows.Point(_tornadoX + 32, 60),
+                    new System.Windows.Point(_tornadoX + 10, 154)
                 },
                 Fill = new LinearGradientBrush(
-                    Color.FromArgb(20, 224, 242, 254),
-                    Color.FromArgb(85, 56, 189, 248),
-                    90)
+                    Color.FromArgb(25, 224, 242, 254),
+                    Color.FromArgb(100, 56, 189, 248),
+                    90),
+                Effect = new DropShadowEffect { Color = Color.FromRgb(56, 189, 248), BlurRadius = 16, ShadowDepth = 0, Opacity = 0.9 }
             };
             FrontParticleLayer.Children.Add(funnel);
 
@@ -683,8 +684,8 @@ public partial class YasuoChibiCanvas : System.Windows.Controls.UserControl
                     Stroke = new SolidColorBrush(r % 2 == 0
                         ? Color.FromRgb(224, 242, 254)
                         : Color.FromRgb(56, 189, 248)),
-                    StrokeThickness = 2.4 - frac * 0.7,
-                    Opacity = 0.88
+                    StrokeThickness = 2.6 - frac * 0.7,
+                    Opacity = 0.9
                 };
                 Canvas.SetLeft(ring, _tornadoX + xShift - rx);
                 Canvas.SetTop(ring, 148 - frac * 78);
@@ -708,7 +709,8 @@ public partial class YasuoChibiCanvas : System.Windows.Controls.UserControl
                 },
                 Fill = new SolidColorBrush(Color.FromRgb(254, 240, 138)),
                 Stroke = new SolidColorBrush(Color.FromRgb(253, 224, 71)),
-                StrokeThickness = 1
+                StrokeThickness = 1,
+                Effect = new DropShadowEffect { Color = Color.FromRgb(253, 224, 71), BlurRadius = 12, ShadowDepth = 0, Opacity = 0.95 }
             };
             Canvas.SetLeft(star, gx);
             Canvas.SetTop(star, gy);
@@ -720,28 +722,39 @@ public partial class YasuoChibiCanvas : System.Windows.Controls.UserControl
             double p = sl.Age / sl.Life;
             double fade = Math.Max(0, 1.0 - p);
             double scale = 0.85 + p * 0.35;
-            var group = new Grid { Opacity = fade, IsHitTestVisible = false };
-            group.RenderTransform = new TransformGroup
+            var holder = new Canvas
             {
-                Children = { new ScaleTransform(scale, scale), new RotateTransform(sl.Angle) }
+                Width = 100,
+                Height = 100,
+                Opacity = fade,
+                IsHitTestVisible = false,
+                RenderTransformOrigin = new System.Windows.Point(0.5, 0.5),
+                RenderTransform = new TransformGroup
+                {
+                    Children = { new ScaleTransform(scale, scale), new RotateTransform(sl.Angle) }
+                }
             };
             var outer = new Path
             {
-                Data = Geometry.Parse("M -22,-32 A 42,42 0 0 1 -22,32 A 30,34 0 0 0 -22,-32 Z"),
+                Data = Geometry.Parse("M -18,-36 A 44,44 0 0 1 -18,36 A 30,36 0 0 0 -18,-36 Z"),
                 Fill = new SolidColorBrush(sl.Color),
                 Effect = new DropShadowEffect { Color = sl.Color, BlurRadius = 14, ShadowDepth = 0, Opacity = 0.95 }
             };
             var inner = new Path
             {
-                Data = Geometry.Parse("M -18,-26 A 38,38 0 0 1 -18,26 A 31,31 0 0 0 -18,-26 Z"),
+                Data = Geometry.Parse("M -14,-28 A 38,38 0 0 1 -14,28 A 30,31 0 0 0 -14,-28 Z"),
                 Fill = System.Windows.Media.Brushes.White,
                 Opacity = 0.85
             };
-            group.Children.Add(outer);
-            group.Children.Add(inner);
-            Canvas.SetLeft(group, sl.X);
-            Canvas.SetTop(group, sl.Y);
-            FrontParticleLayer.Children.Add(group);
+            Canvas.SetLeft(outer, 50);
+            Canvas.SetTop(outer, 50);
+            Canvas.SetLeft(inner, 50);
+            Canvas.SetTop(inner, 50);
+            holder.Children.Add(outer);
+            holder.Children.Add(inner);
+            Canvas.SetLeft(holder, sl.X - 50);
+            Canvas.SetTop(holder, sl.Y - 50);
+            FrontParticleLayer.Children.Add(holder);
         }
 
         if (_activeEnemy is not null)
