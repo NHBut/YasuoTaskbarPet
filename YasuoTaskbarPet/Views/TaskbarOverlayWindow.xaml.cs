@@ -36,7 +36,7 @@ public partial class TaskbarOverlayWindow : Window
         {
             Interval = TimeSpan.FromSeconds(2)
         };
-        _snapTimer.Tick += (_, _) => SnapToTaskbar();
+        _snapTimer.Tick += (_, _) => SnapToTaskbar(updateHorizontal: false);
 
         SourceInitialized += OnSourceInitialized;
         Loaded += OnLoaded;
@@ -118,7 +118,7 @@ public partial class TaskbarOverlayWindow : Window
         SnapToTaskbar();
     }
 
-    public void SnapToTaskbar()
+    public void SnapToTaskbar(bool updateHorizontal = true)
     {
         if (_isDragging) return;
 
@@ -150,7 +150,10 @@ public partial class TaskbarOverlayWindow : Window
             _settings.HorizontalRatio,
             baselineOffset);
 
-        Left = pos.X;
+        if (updateHorizontal || !_settings.IsRoaming)
+        {
+            Left = pos.X;
+        }
         Top = pos.Y;
     }
 
@@ -198,9 +201,9 @@ public partial class TaskbarOverlayWindow : Window
             _settingsService.Save(_settings);
             SnapToTaskbar();
         }
-        else if (_settings.ShowQuotesOnClick)
+        else
         {
-            YasuoCanvas.ShowRandomQuote();
+            YasuoCanvas.TriggerFullCombo();
         }
     }
 

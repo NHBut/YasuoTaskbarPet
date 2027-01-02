@@ -63,6 +63,11 @@ public partial class YasuoChibiCanvas : System.Windows.Controls.UserControl
     private double _tornadoVx;
     private double _tornadoAge;
 
+    private sealed class ShockwaveVfx { public double X, Y, R, MaxR, Age, Life; public Color Color; }
+    private sealed class FloatTextVfx { public string Text = ""; public double X, Y, Age, Life; public Color Color; }
+    private readonly List<ShockwaveVfx> _shockwaves = [];
+    private readonly List<FloatTextVfx> _floats = [];
+
     public event Action<double>? HorizontalMoveRequested;
 
     private static readonly string[] YasuoQuotes =
@@ -221,7 +226,7 @@ public partial class YasuoChibiCanvas : System.Windows.Controls.UserControl
 
     private void OnRendering(object? sender, EventArgs e)
     {
-        double now = _elapsedSeconds;
+        double now = _stopwatch.Elapsed.TotalSeconds;
         double dt = now - _lastTimestampSeconds;
         _lastTimestampSeconds = now;
 
@@ -237,6 +242,19 @@ public partial class YasuoChibiCanvas : System.Windows.Controls.UserControl
         UpdateEnemyAndTornado(dt);
         UpdateCharacterAnimation(_elapsedSeconds);
         _particleSystem.Update(dt);
+
+        for (int i = _shockwaves.Count - 1; i >= 0; i--)
+        {
+            _shockwaves[i].Age += dt;
+            if (_shockwaves[i].Age >= _shockwaves[i].Life) _shockwaves.RemoveAt(i);
+        }
+        for (int i = _floats.Count - 1; i >= 0; i--)
+        {
+            _floats[i].Age += dt;
+            _floats[i].Y -= 32.0 * dt;
+            if (_floats[i].Age >= _floats[i].Life) _floats.RemoveAt(i);
+        }
+
         RenderParticles();
 
         if (_quoteRemaining > 0)
@@ -265,10 +283,10 @@ public partial class YasuoChibiCanvas : System.Windows.Controls.UserControl
 
         if (MotionState == PetMotionState.Walk)
         {
-            _walkAnim += dt * 7.5;
+            _walkAnim += dt * 9.5;
             if (IsRoaming)
             {
-                double speed = Character == CharacterKind.GwenMiniCartoon ? 58.0 : 50.0;
+                double speed = Character == CharacterKind.GwenMiniCartoon ? 58.0 : 68.0;
                 HorizontalMoveRequested?.Invoke(FacingDirection * speed * dt);
             }
 
@@ -277,7 +295,7 @@ public partial class YasuoChibiCanvas : System.Windows.Controls.UserControl
             {
                 var kinds = Enum.GetValues<EnemyKind>();
                 SpawnEnemy(kinds[Random.Shared.Next(kinds.Length)]);
-                _encounterCooldown = 4.5 + Random.Shared.NextDouble() * 3.5;
+                _encounterCooldown = 5.5 + Random.Shared.NextDouble() * 3.0;
                 return;
             }
 
@@ -298,7 +316,7 @@ public partial class YasuoChibiCanvas : System.Windows.Controls.UserControl
         else if (MotionState == PetMotionState.Chase)
         {
             if (_activeEnemy is null) { MotionState = PetMotionState.Walk; _stateTimer = 2.0; return; }
-            _walkAnim += dt * 9.0;
+            _walkAnim += dt * 11.0;
             if (_stateTimer <= 1.2)
             {
                 MotionState = PetMotionState.DashE;
@@ -307,6 +325,10 @@ public partial class YasuoChibiCanvas : System.Windows.Controls.UserControl
         }
         else if (MotionState == PetMotionState.DashE)
         {
+            if (IsRoaming)
+            {
+                HorizontalMoveRequested?.Invoke(FacingDirection * 180.0 * dt);
+            }
             if (_stateTimer <= 0)
             {
                 if (Character == CharacterKind.GwenMiniCartoon)
@@ -320,18 +342,23 @@ public partial class YasuoChibiCanvas : System.Windows.Controls.UserControl
                 {
                     _qStacks = 0;
                     MotionState = PetMotionState.CastQ3;
-                    _stateTimer = 0.35;
+                    _stateTimer = 1.45;
                     ShowQuote("Hyaa!!");
                     _tornadoActive = true;
                     _tornadoX = 120 + FacingDirection * 18;
-                    _tornadoVx = FacingDirection * 180;
+                    _tornadoVx = FacingDirection * 210;
                     _tornadoAge = 0;
+                    _shockwaves.Add(new ShockwaveVfx { X = 120 + FacingDirection * 16, Y = 126, R = 6, MaxR = 48, Age = 0, Life = 0.35, Color = Color.FromRgb(125, 211, 252) });
                 }
                 else
                 {
                     _qStacks++;
                     MotionState = PetMotionState.StabQ;
                     _stateTimer = 0.32;
+                    if (_activeEnemy is not null)
+                    {
+                        _floats.Add(new FloatTextVfx { Text = $"-{120 + _qStacks * 35}", X = 120 + _enemyX, Y = 86, Age = 0, Life = 1.0, Color = Color.FromRgb(125, 211, 252) });
+                    }
                 }
             }
         }
@@ -340,30 +367,41 @@ public partial class YasuoChibiCanvas : System.Windows.Controls.UserControl
             if (_stateTimer <= 0)
             {
                 MotionState = _activeEnemy is not null ? PetMotionState.DashE : PetMotionState.Walk;
-                _stateTimer = 0.3;
+                _stateTimer = 0.28;
             }
         }
         else if (MotionState == PetMotionState.CastQ3)
         {
-            if (_stateTimer <= 0)
+            if (_activeEnemy is not null && _enemyAirborne)
             {
-                if (_enemyAirborne)
-                {
-                    MotionState = PetMotionState.UltR;
-                    _stateTimer = 0.85;
-                    ShowQuote("Gió Cuối Cùng!!");
-                }
-                else
-                {
-                    MotionState = PetMotionState.Kneel;
-                    _stateTimer = 2.2;
-                }
+                MotionState = PetMotionState.UltR;
+                _stateTimer = 0.9;
+                _enemyY = -56;
+                _enemyVy = 0;
+                _shockwaves.Add(new ShockwaveVfx { X = 120 + _enemyX, Y = 92, R = 8, MaxR = 72, Age = 0, Life = 0.38, Color = Color.FromRgb(253, 224, 71) });
+                ShowQuote("Gió Cuối Cùng!!");
+            }
+            else if (_stateTimer <= 0)
+            {
+                MotionState = PetMotionState.Walk;
+                _stateTimer = 2.0;
             }
         }
         else if (MotionState == PetMotionState.UltR)
         {
+            if (_activeEnemy is not null)
+            {
+                _enemyY = -56;
+                _enemyVy = 0;
+            }
             if (_stateTimer <= 0)
             {
+                if (_activeEnemy is not null)
+                {
+                    string bonus = _activeEnemy == EnemyKind.CannonMinion ? "+60g 💰" : "Hạ gục! ✨";
+                    _floats.Add(new FloatTextVfx { Text = bonus, X = 120 + _enemyX, Y = 78, Age = 0, Life = 1.2, Color = Color.FromRgb(253, 224, 71) });
+                    _shockwaves.Add(new ShockwaveVfx { X = 120 + _enemyX, Y = 148, R = 10, MaxR = 82, Age = 0, Life = 0.4, Color = Color.FromRgb(56, 189, 248) });
+                }
                 ClearEnemyWithMastery();
                 MotionState = PetMotionState.Kneel;
                 _stateTimer = 2.4;
@@ -386,7 +424,7 @@ public partial class YasuoChibiCanvas : System.Windows.Controls.UserControl
         _activeEnemy = null;
         _enemyAirborne = false;
         EnemySprite.Visibility = Visibility.Collapsed;
-        _masteryRemaining = 2.0;
+        _masteryRemaining = 2.2;
         MasteryBadge.Visibility = Visibility.Visible;
     }
 
@@ -397,12 +435,13 @@ public partial class YasuoChibiCanvas : System.Windows.Controls.UserControl
             _tornadoAge += dt;
             _tornadoX += _tornadoVx * dt;
             double enemyScreenX = 120 + _enemyX;
-            if (_activeEnemy is not null && !_enemyAirborne && Math.Abs(_tornadoX - enemyScreenX) < 36)
+            if (_activeEnemy is not null && !_enemyAirborne && Math.Abs(_tornadoX - enemyScreenX) < 38)
             {
                 _enemyAirborne = true;
-                _enemyVy = -260;
+                _enemyVy = -280;
+                _floats.Add(new FloatTextVfx { Text = "Hất tung!", X = enemyScreenX, Y = 86, Age = 0, Life = 1.0, Color = Color.FromRgb(125, 211, 252) });
             }
-            if (_tornadoAge > 0.9 || _tornadoX < -20 || _tornadoX > 260)
+            if (_tornadoAge > 1.2 || _tornadoX < -25 || _tornadoX > 265)
             {
                 _tornadoActive = false;
             }
@@ -410,9 +449,9 @@ public partial class YasuoChibiCanvas : System.Windows.Controls.UserControl
 
         if (_activeEnemy is not null)
         {
-            if (_enemyAirborne)
+            if (_enemyAirborne && MotionState != PetMotionState.UltR)
             {
-                _enemyVy += 420 * dt;
+                _enemyVy += 520 * dt;
                 _enemyY += _enemyVy * dt;
                 _enemyRot += 360 * dt;
                 if (_enemyY >= 0)
@@ -454,13 +493,12 @@ public partial class YasuoChibiCanvas : System.Windows.Controls.UserControl
         }
         else
         {
-            int tick = (int)(t * 14.0); // ~14 fps frame clock
-            double ph = _stateTimer; // state progress used for short one-shot moves
+            int tick = (int)(t * 14.0);
             spriteIdx = MotionState switch
             {
-                PetMotionState.Walk or PetMotionState.Chase => tick % 8,
-                PetMotionState.DashE => 9 + Math.Min(2, tick % 3 + 0) ,
-                PetMotionState.StabQ => 12 + tick % 3,
+                PetMotionState.Walk or PetMotionState.Chase => ((int)_walkAnim) % 8,
+                PetMotionState.DashE => 10 + (tick % 2),
+                PetMotionState.StabQ => 12 + (tick % 3),
                 PetMotionState.CastQ3 => 15,
                 PetMotionState.UltR => tick % 2 == 0 ? 16 : 14,
                 PetMotionState.Flute => 8,
@@ -476,21 +514,21 @@ public partial class YasuoChibiCanvas : System.Windows.Controls.UserControl
 
         if (MotionState == PetMotionState.UltR)
         {
-            PetTranslate.X = _enemyX + Math.Sin(t * 28.0) * 10.0;
-            PetTranslate.Y = -48.0 + Math.Cos(t * 22.0) * 6.0;
+            PetTranslate.X = _enemyX + Math.Sin(t * 26.0) * 12.0;
+            PetTranslate.Y = -54.0 + Math.Cos(t * 22.0) * 6.0;
             BreathScale.ScaleX = 1.0;
             BreathScale.ScaleY = 1.0;
             BreathRotate.Angle = 0;
         }
         else if (MotionState == PetMotionState.DashE)
         {
-            PetTranslate.X = FacingDirection * 18.0;
+            PetTranslate.X = FacingDirection * 14.0;
             PetTranslate.Y = 0;
         }
         else if (MotionState == PetMotionState.Walk || MotionState == PetMotionState.Chase)
         {
             PetTranslate.X = 0;
-            PetTranslate.Y = (spriteIdx % 4 == 1 || spriteIdx % 4 == 3) ? -3.0 : 0.0;
+            PetTranslate.Y = -Math.Abs(Math.Sin((_walkAnim % 4) * Math.PI / 4.0)) * 2.5;
             BreathScale.ScaleX = 1.0;
             BreathScale.ScaleY = 1.0;
             BreathRotate.Angle = 0;
@@ -590,6 +628,39 @@ public partial class YasuoChibiCanvas : System.Windows.Controls.UserControl
                 Canvas.SetTop(slash, cy);
                 FrontParticleLayer.Children.Add(slash);
             }
+        }
+
+        foreach (var sw in _shockwaves)
+        {
+            double p = sw.Age / sw.Life;
+            double r = sw.R + (sw.MaxR - sw.R) * (1 - Math.Pow(1 - p, 3));
+            var ring = new Ellipse
+            {
+                Width = r * 2,
+                Height = r * 0.72,
+                Stroke = new SolidColorBrush(sw.Color),
+                StrokeThickness = 2.5 * (1 - p) + 0.8,
+                Opacity = Math.Max(0, (1 - p) * 0.85)
+            };
+            Canvas.SetLeft(ring, sw.X - r);
+            Canvas.SetTop(ring, sw.Y - r * 0.36);
+            FrontParticleLayer.Children.Add(ring);
+        }
+
+        foreach (var f in _floats)
+        {
+            double p = f.Age / f.Life;
+            var tb = new TextBlock
+            {
+                Text = f.Text,
+                Foreground = new SolidColorBrush(f.Color),
+                FontWeight = FontWeights.ExtraBold,
+                FontSize = 11.5,
+                Opacity = Math.Max(0, 1 - p * p)
+            };
+            Canvas.SetLeft(tb, f.X - 24);
+            Canvas.SetTop(tb, f.Y);
+            FrontParticleLayer.Children.Add(tb);
         }
 
         foreach (var p in _particleSystem.Particles)
