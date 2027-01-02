@@ -19,7 +19,7 @@
                Canvas.Top="84"
                Stretch="Uniform"
                Visibility="Collapsed"
-               RenderOptions.BitmapScalingMode="NearestNeighbor"
+               RenderOptions.BitmapScalingMode="HighQuality"
                SnapsToDevicePixels="True">
             <Image.RenderTransform>
                 <TransformGroup>
@@ -30,21 +30,21 @@
             </Image.RenderTransform>
         </Image>
 
-        <!-- Main Pet Sprite (Yasuo 8-frame / Gwen 4-frame) -->
+        <!-- Main Pet Sprite (18-frame Lãng Khách / 4-frame Thợ Cắt) -->
         <Image x:Name="YasuoSprite"
-               Source="pack://application:,,,/Assets/yasuo_frame_1.png"
-               Width="110"
-               Height="110"
-               Canvas.Left="65"
-               Canvas.Top="50"
+               Source="pack://application:,,,/Assets/y_idle.png"
+               Width="112"
+               Height="112"
+               Canvas.Left="64"
+               Canvas.Top="48"
                Stretch="Uniform"
-               RenderOptions.BitmapScalingMode="NearestNeighbor"
+               RenderOptions.BitmapScalingMode="HighQuality"
                SnapsToDevicePixels="True">
             <Image.RenderTransform>
                 <TransformGroup>
-                    <ScaleTransform x:Name="FacingScale" CenterX="55" CenterY="55" ScaleX="1" ScaleY="1"/>
-                    <ScaleTransform x:Name="BreathScale" CenterX="55" CenterY="106" ScaleX="1" ScaleY="1"/>
-                    <RotateTransform x:Name="BreathRotate" CenterX="55" CenterY="106" Angle="0"/>
+                    <ScaleTransform x:Name="FacingScale" CenterX="56" CenterY="56" ScaleX="1" ScaleY="1"/>
+                    <ScaleTransform x:Name="BreathScale" CenterX="56" CenterY="108" ScaleX="1" ScaleY="1"/>
+                    <RotateTransform x:Name="BreathRotate" CenterX="56" CenterY="108" Angle="0"/>
                     <TranslateTransform x:Name="PetTranslate" X="0" Y="0"/>
                 </TransformGroup>
             </Image.RenderTransform>
@@ -53,19 +53,26 @@
         <!-- Front VFX & Floating Combat Text / Mastery 7 -->
         <Canvas x:Name="FrontParticleLayer" Width="240" Height="170" IsHitTestVisible="False"/>
 
-        <!-- Mastery 7 Badge -->
-        <Border x:Name="MasteryBadge"
-                Canvas.Left="104" Canvas.Top="14"
-                Width="26" Height="26"
-                CornerRadius="13"
-                Background="#0EA5E9"
-                BorderBrush="#FDE047"
-                BorderThickness="2"
-                Visibility="Collapsed"
-                IsHitTestVisible="False">
-            <TextBlock Text="7" Foreground="#FEF08A" FontWeight="Bold" FontSize="13"
-                       HorizontalAlignment="Center" VerticalAlignment="Center"/>
-        </Border>
+        <!-- Mastery 7 Hextech Crest -->
+        <Grid x:Name="MasteryBadge"
+              Canvas.Left="102" Canvas.Top="10"
+              Width="36" Height="32"
+              Visibility="Collapsed"
+              IsHitTestVisible="False">
+            <Path Data="M 2,12 L 12,6 L 14,18 L 4,20 Z M 34,12 L 24,6 L 22,18 L 32,20 Z"
+                  Fill="#0284C7" Stroke="#FDE047" StrokeThickness="1.2"/>
+            <Path Data="M 18,1 L 30,16 L 18,31 L 6,16 Z"
+                  Stroke="#FDE047" StrokeThickness="1.8">
+                <Path.Fill>
+                    <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
+                        <GradientStop Color="#38BDF8" Offset="0"/>
+                        <GradientStop Color="#1E3A8A" Offset="1"/>
+                    </LinearGradientBrush>
+                </Path.Fill>
+            </Path>
+            <TextBlock Text="7" Foreground="#FEF08A" FontWeight="ExtraBold" FontSize="13"
+                       HorizontalAlignment="Center" VerticalAlignment="Center" Margin="0,1,0,0"/>
+        </Grid>
 
         <!-- Quote Bubble -->
         <Border x:Name="QuoteBubble"

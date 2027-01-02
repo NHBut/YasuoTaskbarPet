@@ -221,7 +221,7 @@ public partial class YasuoChibiCanvas : System.Windows.Controls.UserControl
 
     private void OnRendering(object? sender, EventArgs e)
     {
-        double now = _stopwatch.Elapsed.TotalSeconds;
+        double now = _elapsedSeconds;
         double dt = now - _lastTimestampSeconds;
         _lastTimestampSeconds = now;
 
@@ -511,24 +511,84 @@ public partial class YasuoChibiCanvas : System.Windows.Controls.UserControl
         BackParticleLayer.Children.Clear();
         FrontParticleLayer.Children.Clear();
 
+        if (MotionState == PetMotionState.DashE)
+        {
+            for (int g = 1; g <= 2; g++)
+            {
+                var ghost = new System.Windows.Controls.Image
+                {
+                    Source = _yasuoFrames[11],
+                    Width = 112,
+                    Height = 112,
+                    Opacity = 0.28 / g,
+                    RenderTransform = new ScaleTransform(FacingDirection, 1, 56, 56)
+                };
+                RenderOptions.SetBitmapScalingMode(ghost, BitmapScalingMode.HighQuality);
+                Canvas.SetLeft(ghost, 64 - FacingDirection * g * 18);
+                Canvas.SetTop(ghost, 48);
+                BackParticleLayer.Children.Add(ghost);
+            }
+        }
+
         if (_tornadoActive)
         {
-            for (int r = 0; r < 5; r++)
+            var funnel = new Polygon
             {
-                double rx = 10 + r * 4 + Math.Sin(_tornadoAge * 18 + r) * 3;
+                Points = new PointCollection
+                {
+                    new System.Windows.Point(_tornadoX - 8, 154),
+                    new System.Windows.Point(_tornadoX - 30, 62),
+                    new System.Windows.Point(_tornadoX + 30, 62),
+                    new System.Windows.Point(_tornadoX + 8, 154)
+                },
+                Fill = new LinearGradientBrush(
+                    Color.FromArgb(20, 224, 242, 254),
+                    Color.FromArgb(85, 56, 189, 248),
+                    90)
+            };
+            FrontParticleLayer.Children.Add(funnel);
+
+            for (int r = 0; r < 9; r++)
+            {
+                double frac = r / 8.0;
+                double rx = 8 + frac * 22 + Math.Sin(_tornadoAge * 18 + r * 0.9) * 3;
+                double xShift = Math.Sin(_tornadoAge * 14 + r) * 2.5;
                 var ring = new Ellipse
                 {
                     Width = rx * 2,
-                    Height = 8,
+                    Height = 7,
                     Stroke = new SolidColorBrush(r % 2 == 0
-                        ? Color.FromRgb(186, 230, 253)
+                        ? Color.FromRgb(224, 242, 254)
                         : Color.FromRgb(56, 189, 248)),
-                    StrokeThickness = 2.5,
-                    Opacity = 0.85
+                    StrokeThickness = 2.4 - frac * 0.7,
+                    Opacity = 0.88
                 };
-                Canvas.SetLeft(ring, _tornadoX - rx);
-                Canvas.SetTop(ring, 144 - r * 14);
+                Canvas.SetLeft(ring, _tornadoX + xShift - rx);
+                Canvas.SetTop(ring, 148 - frac * 78);
                 FrontParticleLayer.Children.Add(ring);
+            }
+        }
+
+        if (MotionState == PetMotionState.StabQ || MotionState == PetMotionState.UltR)
+        {
+            int count = MotionState == PetMotionState.UltR ? 3 : 1;
+            for (int i = 0; i < count; i++)
+            {
+                double angle = MotionState == PetMotionState.UltR
+                    ? (_elapsedSeconds * 220 + i * 115) % 360
+                    : (FacingDirection > 0 ? -15 : 165);
+                double cx = MotionState == PetMotionState.UltR ? 120 + _enemyX + Math.Sin(_elapsedSeconds * 19 + i) * 14 : 120 + FacingDirection * 40;
+                double cy = MotionState == PetMotionState.UltR ? 78 + Math.Cos(_elapsedSeconds * 17 + i) * 14 : 108;
+                var slash = new Path
+                {
+                    Data = Geometry.Parse("M -32,-18 A 38,38 0 0 1 32,18 A 30,28 0 0 0 -32,-18 Z"),
+                    Fill = new SolidColorBrush(i % 2 == 0 ? Color.FromRgb(125, 211, 252) : Color.FromRgb(253, 224, 71)),
+                    Opacity = 0.82,
+                    RenderTransform = new RotateTransform(angle)
+                };
+                Canvas.SetLeft(slash, cx);
+                Canvas.SetTop(slash, cy);
+                FrontParticleLayer.Children.Add(slash);
             }
         }
 
