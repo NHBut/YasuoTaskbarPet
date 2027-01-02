@@ -69,11 +69,14 @@ public partial class YasuoChibiCanvas : System.Windows.Controls.UserControl
     private sealed class FloatTextVfx { public string Text = ""; public double X, Y, Age, Life; public Color Color; }
     private sealed class SlashVfx { public double X, Y, Angle, Radius, Age, Life; public Color Color; }
     private sealed class BurstParticleVfx { public double X, Y, Vx, Vy, Size, Age, Life; public Color Color; }
+    private sealed class KnockedFileVfx { public string Icon = "📁"; public double X, Y, Vx, Vy, Rot, VRot, Age, Life; }
     private readonly List<ShockwaveVfx> _shockwaves = [];
     private readonly List<FloatTextVfx> _floats = [];
     private readonly List<SlashVfx> _slashes = [];
     private readonly List<BurstParticleVfx> _vfxParticles = [];
+    private readonly List<KnockedFileVfx> _knockedFiles = [];
     private double _slashSpawnAccum;
+    private static readonly string[] FileIcons = ["📁", "📄", "🌐", "💻", "⚔️", "🎵"];
 
     public event Action<double>? HorizontalMoveRequested;
 
@@ -274,6 +277,16 @@ public partial class YasuoChibiCanvas : System.Windows.Controls.UserControl
             vp.Y += vp.Vy * dt;
             if (vp.Age >= vp.Life) _vfxParticles.RemoveAt(i);
         }
+        for (int i = _knockedFiles.Count - 1; i >= 0; i--)
+        {
+            var kf = _knockedFiles[i];
+            kf.Age += dt;
+            kf.Vy += 740.0 * dt;
+            kf.X += kf.Vx * dt;
+            kf.Y += kf.Vy * dt;
+            kf.Rot += kf.VRot * dt;
+            if (kf.Y > 152 || kf.Age >= kf.Life) _knockedFiles.RemoveAt(i);
+        }
 
         if (MotionState == PetMotionState.UltR)
         {
@@ -414,6 +427,7 @@ public partial class YasuoChibiCanvas : System.Windows.Controls.UserControl
                     _tornadoVx = FacingDirection * 210;
                     _tornadoAge = 0;
                     _shockwaves.Add(new ShockwaveVfx { X = 120 + FacingDirection * 16, Y = 126, R = 6, MaxR = 48, Age = 0, Life = 0.35, Color = Color.FromRgb(125, 211, 252) });
+                    KnockUpFiles(120 + FacingDirection * 32, 3);
                 }
                 else
                 {
@@ -476,6 +490,7 @@ public partial class YasuoChibiCanvas : System.Windows.Controls.UserControl
                     string bonus = _activeEnemy == EnemyKind.CannonMinion ? "+60g 💰" : "Hạ gục! ✨";
                     _floats.Add(new FloatTextVfx { Text = bonus, X = 120 + _enemyX, Y = 78, Age = 0, Life = 1.2, Color = Color.FromRgb(253, 224, 71) });
                     _shockwaves.Add(new ShockwaveVfx { X = 120 + _enemyX, Y = 148, R = 10, MaxR = 82, Age = 0, Life = 0.4, Color = Color.FromRgb(56, 189, 248) });
+                    KnockUpFiles(120 + _enemyX, 5);
                 }
                 ClearEnemyWithMastery();
                 MotionState = PetMotionState.Finisher;
@@ -501,6 +516,26 @@ public partial class YasuoChibiCanvas : System.Windows.Controls.UserControl
                 _stateTimer = 2.6;
                 if (Random.Shared.NextDouble() < 0.45) FacingDirection *= -1;
             }
+        }
+    }
+
+    private void KnockUpFiles(double originX, int count)
+    {
+        for (int i = 0; i < count; i++)
+        {
+            double offset = (i - (count - 1) / 2.0) * 26.0;
+            _knockedFiles.Add(new KnockedFileVfx
+            {
+                Icon = FileIcons[Random.Shared.Next(FileIcons.Length)],
+                X = Math.Clamp(originX + offset, 24, 216),
+                Y = 146,
+                Vx = offset * 1.4 + (Random.Shared.NextDouble() - 0.5) * 40,
+                Vy = -260 - Random.Shared.NextDouble() * 90,
+                Rot = 0,
+                VRot = (Random.Shared.NextDouble() - 0.5) * 680,
+                Age = 0,
+                Life = 1.2
+            });
         }
     }
 
@@ -734,27 +769,62 @@ public partial class YasuoChibiCanvas : System.Windows.Controls.UserControl
                     Children = { new ScaleTransform(scale, scale), new RotateTransform(sl.Angle) }
                 }
             };
+            var halo = new Path
+            {
+                Data = Geometry.Parse("M 18,-42 A 46,46 0 0 1 18,42 Q 34,0 18,-42 Z"),
+                Stroke = new SolidColorBrush(sl.Color),
+                StrokeThickness = 8,
+                Opacity = 0.32
+            };
             var outer = new Path
             {
-                Data = Geometry.Parse("M -18,-36 A 44,44 0 0 1 -18,36 A 30,36 0 0 0 -18,-36 Z"),
+                Data = Geometry.Parse("M 18,-42 A 46,46 0 0 1 18,42 Q 34,0 18,-42 Z"),
                 Fill = new SolidColorBrush(sl.Color),
                 Effect = new DropShadowEffect { Color = sl.Color, BlurRadius = 14, ShadowDepth = 0, Opacity = 0.95 }
             };
             var inner = new Path
             {
-                Data = Geometry.Parse("M -14,-28 A 38,38 0 0 1 -14,28 A 30,31 0 0 0 -14,-28 Z"),
+                Data = Geometry.Parse("M 20,-32 A 40,40 0 0 1 20,32 Q 36,0 20,-32 Z"),
                 Fill = System.Windows.Media.Brushes.White,
                 Opacity = 0.85
             };
+            Canvas.SetLeft(halo, 50);
+            Canvas.SetTop(halo, 50);
             Canvas.SetLeft(outer, 50);
             Canvas.SetTop(outer, 50);
             Canvas.SetLeft(inner, 50);
             Canvas.SetTop(inner, 50);
+            holder.Children.Add(halo);
             holder.Children.Add(outer);
             holder.Children.Add(inner);
             Canvas.SetLeft(holder, sl.X - 50);
             Canvas.SetTop(holder, sl.Y - 50);
             FrontParticleLayer.Children.Add(holder);
+        }
+
+        foreach (var kf in _knockedFiles)
+        {
+            var card = new Border
+            {
+                Width = 24,
+                Height = 24,
+                CornerRadius = new CornerRadius(5),
+                Background = new SolidColorBrush(Color.FromArgb(225, 30, 41, 59)),
+                BorderBrush = new SolidColorBrush(Color.FromArgb(140, 148, 163, 184)),
+                BorderThickness = new Thickness(1),
+                RenderTransformOrigin = new System.Windows.Point(0.5, 0.5),
+                RenderTransform = new RotateTransform(kf.Rot),
+                Child = new TextBlock
+                {
+                    Text = kf.Icon,
+                    FontSize = 12,
+                    HorizontalAlignment = System.Windows.HorizontalAlignment.Center,
+                    VerticalAlignment = System.Windows.VerticalAlignment.Center
+                }
+            };
+            Canvas.SetLeft(card, kf.X - 12);
+            Canvas.SetTop(card, kf.Y - 12);
+            FrontParticleLayer.Children.Add(card);
         }
 
         if (_activeEnemy is not null)
