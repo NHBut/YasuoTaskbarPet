@@ -2,6 +2,7 @@ using System.Diagnostics;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
+using System.Windows.Media.Effects;
 using System.Windows.Media.Imaging;
 using System.Windows.Shapes;
 using YasuoTaskbarPet.Engine;
@@ -66,8 +67,13 @@ public partial class YasuoChibiCanvas : System.Windows.Controls.UserControl
 
     private sealed class ShockwaveVfx { public double X, Y, R, MaxR, Age, Life; public Color Color; }
     private sealed class FloatTextVfx { public string Text = ""; public double X, Y, Age, Life; public Color Color; }
+    private sealed class SlashVfx { public double X, Y, Angle, Radius, Age, Life; public Color Color; }
+    private sealed class BurstParticleVfx { public double X, Y, Vx, Vy, Size, Age, Life; public Color Color; }
     private readonly List<ShockwaveVfx> _shockwaves = [];
     private readonly List<FloatTextVfx> _floats = [];
+    private readonly List<SlashVfx> _slashes = [];
+    private readonly List<BurstParticleVfx> _vfxParticles = [];
+    private double _slashSpawnAccum;
 
     public event Action<double>? HorizontalMoveRequested;
 
@@ -255,6 +261,64 @@ public partial class YasuoChibiCanvas : System.Windows.Controls.UserControl
             _floats[i].Y -= 32.0 * dt;
             if (_floats[i].Age >= _floats[i].Life) _floats.RemoveAt(i);
         }
+        for (int i = _slashes.Count - 1; i >= 0; i--)
+        {
+            _slashes[i].Age += dt;
+            if (_slashes[i].Age >= _slashes[i].Life) _slashes.RemoveAt(i);
+        }
+        for (int i = _vfxParticles.Count - 1; i >= 0; i--)
+        {
+            var vp = _vfxParticles[i];
+            vp.Age += dt;
+            vp.X += vp.Vx * dt;
+            vp.Y += vp.Vy * dt;
+            if (vp.Age >= vp.Life) _vfxParticles.RemoveAt(i);
+        }
+
+        if (MotionState == PetMotionState.UltR)
+        {
+            _slashSpawnAccum += dt;
+            if (_slashSpawnAccum >= 0.045)
+            {
+                _slashSpawnAccum = 0;
+                double ex = 120 + _enemyX;
+                double ey = 96;
+                _slashes.Add(new SlashVfx
+                {
+                    X = ex + (Random.Shared.NextDouble() - 0.5) * 26,
+                    Y = ey + (Random.Shared.NextDouble() - 0.5) * 26,
+                    Angle = Random.Shared.NextDouble() * 360.0,
+                    Radius = 46,
+                    Age = 0,
+                    Life = 0.22,
+                    Color = Random.Shared.NextDouble() < 0.55 ? Color.FromRgb(253, 224, 71) : Color.FromRgb(56, 189, 248)
+                });
+                _vfxParticles.Add(new BurstParticleVfx
+                {
+                    X = ex, Y = ey,
+                    Vx = (Random.Shared.NextDouble() - 0.5) * 160,
+                    Vy = (Random.Shared.NextDouble() - 0.5) * 160,
+                    Size = 4.5, Age = 0, Life = 0.32,
+                    Color = Color.FromRgb(253, 224, 71)
+                });
+            }
+        }
+        else if (MotionState == PetMotionState.Finisher && Random.Shared.NextDouble() < 0.4)
+        {
+            _vfxParticles.Add(new BurstParticleVfx
+            {
+                X = 120 + (Random.Shared.NextDouble() - 0.5) * 44,
+                Y = 148,
+                Vx = (Random.Shared.NextDouble() - 0.5) * 20,
+                Vy = -55 - Random.Shared.NextDouble() * 35,
+                Size = 3.5, Age = 0, Life = 0.5,
+                Color = Color.FromRgb(125, 211, 252)
+            });
+        }
+
+        double shadowScale = Math.Max(0.45, 1.0 + PetTranslate.Y / 100.0);
+        GroundShadow.Width = 54 * shadowScale;
+        Canvas.SetLeft(GroundShadow, 120 + PetTranslate.X - GroundShadow.Width / 2);
 
         RenderParticles();
 
@@ -356,6 +420,16 @@ public partial class YasuoChibiCanvas : System.Windows.Controls.UserControl
                     _qStacks++;
                     MotionState = PetMotionState.StabQ;
                     _stateTimer = 0.32;
+                    _slashes.Add(new SlashVfx
+                    {
+                        X = 120 + FacingDirection * 36,
+                        Y = 112,
+                        Angle = FacingDirection > 0 ? -15 : 165,
+                        Radius = 42,
+                        Age = 0,
+                        Life = 0.24,
+                        Color = Color.FromRgb(56, 189, 248)
+                    });
                     if (_activeEnemy is not null)
                     {
                         _floats.Add(new FloatTextVfx { Text = $"-{120 + _qStacks * 35}", X = 120 + _enemyX, Y = 86, Age = 0, Life = 1.0, Color = Color.FromRgb(125, 211, 252) });
@@ -641,27 +715,63 @@ public partial class YasuoChibiCanvas : System.Windows.Controls.UserControl
             FrontParticleLayer.Children.Add(star);
         }
 
-        if (MotionState == PetMotionState.StabQ || MotionState == PetMotionState.UltR)
+        foreach (var sl in _slashes)
         {
-            int count = MotionState == PetMotionState.UltR ? 3 : 1;
-            for (int i = 0; i < count; i++)
+            double p = sl.Age / sl.Life;
+            double fade = Math.Max(0, 1.0 - p);
+            double scale = 0.85 + p * 0.35;
+            var group = new Grid { Opacity = fade, IsHitTestVisible = false };
+            group.RenderTransform = new TransformGroup
             {
-                double angle = MotionState == PetMotionState.UltR
-                    ? (_elapsedSeconds * 220 + i * 115) % 360
-                    : (FacingDirection > 0 ? -15 : 165);
-                double cx = MotionState == PetMotionState.UltR ? 120 + _enemyX + Math.Sin(_elapsedSeconds * 19 + i) * 14 : 120 + FacingDirection * 40;
-                double cy = MotionState == PetMotionState.UltR ? 78 + Math.Cos(_elapsedSeconds * 17 + i) * 14 : 108;
-                var slash = new Path
-                {
-                    Data = Geometry.Parse("M -32,-18 A 38,38 0 0 1 32,18 A 30,28 0 0 0 -32,-18 Z"),
-                    Fill = new SolidColorBrush(i % 2 == 0 ? Color.FromRgb(125, 211, 252) : Color.FromRgb(253, 224, 71)),
-                    Opacity = 0.82,
-                    RenderTransform = new RotateTransform(angle)
-                };
-                Canvas.SetLeft(slash, cx);
-                Canvas.SetTop(slash, cy);
-                FrontParticleLayer.Children.Add(slash);
-            }
+                Children = { new ScaleTransform(scale, scale), new RotateTransform(sl.Angle) }
+            };
+            var outer = new Path
+            {
+                Data = Geometry.Parse("M -22,-32 A 42,42 0 0 1 -22,32 A 30,34 0 0 0 -22,-32 Z"),
+                Fill = new SolidColorBrush(sl.Color),
+                Effect = new DropShadowEffect { Color = sl.Color, BlurRadius = 14, ShadowDepth = 0, Opacity = 0.95 }
+            };
+            var inner = new Path
+            {
+                Data = Geometry.Parse("M -18,-26 A 38,38 0 0 1 -18,26 A 31,31 0 0 0 -18,-26 Z"),
+                Fill = System.Windows.Media.Brushes.White,
+                Opacity = 0.85
+            };
+            group.Children.Add(outer);
+            group.Children.Add(inner);
+            Canvas.SetLeft(group, sl.X);
+            Canvas.SetTop(group, sl.Y);
+            FrontParticleLayer.Children.Add(group);
+        }
+
+        if (_activeEnemy is not null)
+        {
+            double ex = 120 + _enemyX;
+            double ey = 72 + _enemyY;
+            var hpBg = new Border
+            {
+                Width = 34, Height = 5,
+                Background = new SolidColorBrush(Color.FromArgb(220, 15, 23, 42)),
+                Child = new Border { Width = 32, Height = 3, Background = new SolidColorBrush(Color.FromRgb(239, 68, 68)), HorizontalAlignment = System.Windows.HorizontalAlignment.Left }
+            };
+            Canvas.SetLeft(hpBg, ex - 17);
+            Canvas.SetTop(hpBg, ey);
+            FrontParticleLayer.Children.Add(hpBg);
+        }
+
+        foreach (var vp in _vfxParticles)
+        {
+            double p = vp.Age / vp.Life;
+            var dot = new Ellipse
+            {
+                Width = vp.Size * 2,
+                Height = vp.Size * 2,
+                Fill = new SolidColorBrush(vp.Color),
+                Opacity = Math.Max(0, 1.0 - p)
+            };
+            Canvas.SetLeft(dot, vp.X - vp.Size);
+            Canvas.SetTop(dot, vp.Y - vp.Size);
+            FrontParticleLayer.Children.Add(dot);
         }
 
         foreach (var sw in _shockwaves)
@@ -674,7 +784,8 @@ public partial class YasuoChibiCanvas : System.Windows.Controls.UserControl
                 Height = r * 0.72,
                 Stroke = new SolidColorBrush(sw.Color),
                 StrokeThickness = 2.5 * (1 - p) + 0.8,
-                Opacity = Math.Max(0, (1 - p) * 0.85)
+                Opacity = Math.Max(0, (1 - p) * 0.85),
+                Effect = new DropShadowEffect { Color = sw.Color, BlurRadius = 10, ShadowDepth = 0, Opacity = 0.85 }
             };
             Canvas.SetLeft(ring, sw.X - r);
             Canvas.SetTop(ring, sw.Y - r * 0.36);
@@ -689,10 +800,11 @@ public partial class YasuoChibiCanvas : System.Windows.Controls.UserControl
                 Text = f.Text,
                 Foreground = new SolidColorBrush(f.Color),
                 FontWeight = FontWeights.ExtraBold,
-                FontSize = 11.5,
-                Opacity = Math.Max(0, 1 - p * p)
+                FontSize = 12,
+                Opacity = Math.Max(0, 1 - p * p),
+                Effect = new DropShadowEffect { Color = Color.FromRgb(15, 23, 42), BlurRadius = 3, ShadowDepth = 0, Opacity = 1.0 }
             };
-            Canvas.SetLeft(tb, f.X - 24);
+            Canvas.SetLeft(tb, f.X - 26);
             Canvas.SetTop(tb, f.Y);
             FrontParticleLayer.Children.Add(tb);
         }
@@ -700,65 +812,18 @@ public partial class YasuoChibiCanvas : System.Windows.Controls.UserControl
         foreach (var p in _particleSystem.Particles)
         {
             double opacity = p.Opacity;
-            if (opacity <= 0.02) continue;
+            if (opacity <= 0.02 || p.Kind != ParticleKind.SpiritWisp) continue;
 
-            switch (p.Kind)
+            var wisp = new Ellipse
             {
-                case ParticleKind.WindStreak:
-                {
-                    var line = new Line
-                    {
-                        X1 = p.X,
-                        Y1 = p.Y,
-                        X2 = p.X + p.Size,
-                        Y2 = p.Y - 1.5,
-                        Stroke = new SolidColorBrush(Color.FromRgb(186, 230, 253)),
-                        StrokeThickness = 1.5,
-                        StrokeStartLineCap = PenLineCap.Round,
-                        StrokeEndLineCap = PenLineCap.Round,
-                        Opacity = opacity
-                    };
-                    BackParticleLayer.Children.Add(line);
-                    break;
-                }
-                case ParticleKind.SpiritWisp:
-                {
-                    var wisp = new Ellipse
-                    {
-                        Width = p.Size,
-                        Height = p.Size,
-                        Fill = new SolidColorBrush(p.ColorVariant == 0
-                            ? Color.FromRgb(125, 211, 252)
-                            : Color.FromRgb(224, 242, 254)),
-                        Opacity = opacity
-                    };
-                    Canvas.SetLeft(wisp, p.X);
-                    Canvas.SetTop(wisp, p.Y);
-                    BackParticleLayer.Children.Add(wisp);
-                    break;
-                }
-                case ParticleKind.Leaf:
-                {
-                    var leaf = new Path
-                    {
-                        Data = Geometry.Parse("M 0,0 C 3,-3 7,-2 9,1 C 6,4 2,4 0,0 Z"),
-                        Fill = new SolidColorBrush(LeafColors[p.ColorVariant % LeafColors.Length]),
-                        Opacity = opacity,
-                        RenderTransform = new TransformGroup
-                        {
-                            Children =
-                            {
-                                new ScaleTransform(p.Size / 7.0, p.Size / 7.0),
-                                new RotateTransform(p.Angle)
-                            }
-                        }
-                    };
-                    Canvas.SetLeft(leaf, p.X);
-                    Canvas.SetTop(leaf, p.Y);
-                    FrontParticleLayer.Children.Add(leaf);
-                    break;
-                }
-            }
+                Width = Math.Max(2.5, p.Size * 0.7),
+                Height = Math.Max(2.5, p.Size * 0.7),
+                Fill = new SolidColorBrush(Color.FromRgb(186, 230, 253)),
+                Opacity = opacity * 0.55
+            };
+            Canvas.SetLeft(wisp, p.X);
+            Canvas.SetTop(wisp, p.Y);
+            BackParticleLayer.Children.Add(wisp);
         }
     }
 }
