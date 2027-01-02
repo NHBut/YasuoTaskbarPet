@@ -19,6 +19,7 @@ public enum PetMotionState
     StabQ,
     CastQ3,
     UltR,
+    Finisher,
     Kneel
 }
 
@@ -403,9 +404,19 @@ public partial class YasuoChibiCanvas : System.Windows.Controls.UserControl
                     _shockwaves.Add(new ShockwaveVfx { X = 120 + _enemyX, Y = 148, R = 10, MaxR = 82, Age = 0, Life = 0.4, Color = Color.FromRgb(56, 189, 248) });
                 }
                 ClearEnemyWithMastery();
-                MotionState = PetMotionState.Kneel;
+                MotionState = PetMotionState.Finisher;
+                _stateTimer = 1.9;
+                string[] winQuotes = ["Một nhát, một mạng. ⚔️", "Gió luôn ở bên ta. 🌪️", "Chết theo cơn gió! ⚡"];
+                ShowQuote(winQuotes[Random.Shared.Next(winQuotes.Length)]);
+            }
+        }
+        else if (MotionState == PetMotionState.Finisher)
+        {
+            if (_stateTimer <= 0)
+            {
+                MotionState = PetMotionState.Walk;
                 _stateTimer = 2.4;
-                ShowQuote("0/10... Gió lạnh quá...");
+                if (Random.Shared.NextDouble() < 0.45) FacingDirection *= -1;
             }
         }
         else if (MotionState == PetMotionState.Kneel)
@@ -501,7 +512,7 @@ public partial class YasuoChibiCanvas : System.Windows.Controls.UserControl
                 PetMotionState.StabQ => 12 + (tick % 3),
                 PetMotionState.CastQ3 => 15,
                 PetMotionState.UltR => tick % 2 == 0 ? 16 : 14,
-                PetMotionState.Flute => 8,
+                PetMotionState.Finisher or PetMotionState.Flute => 8,
                 _ => 17 // Kneel 0/10
             };
         }
@@ -605,6 +616,29 @@ public partial class YasuoChibiCanvas : System.Windows.Controls.UserControl
                 Canvas.SetTop(ring, 148 - frac * 78);
                 FrontParticleLayer.Children.Add(ring);
             }
+        }
+
+        if (MotionState == PetMotionState.Finisher)
+        {
+            double gx = 120 + FacingDirection * 18;
+            double gy = 114;
+            double s = 9 + Math.Sin(_elapsedSeconds * 18) * 3.5;
+            var star = new Polygon
+            {
+                Points = new PointCollection
+                {
+                    new System.Windows.Point(0, -s), new System.Windows.Point(2.5, -2.5),
+                    new System.Windows.Point(s, 0), new System.Windows.Point(2.5, 2.5),
+                    new System.Windows.Point(0, s), new System.Windows.Point(-2.5, 2.5),
+                    new System.Windows.Point(-s, 0), new System.Windows.Point(-2.5, -2.5)
+                },
+                Fill = new SolidColorBrush(Color.FromRgb(254, 240, 138)),
+                Stroke = new SolidColorBrush(Color.FromRgb(253, 224, 71)),
+                StrokeThickness = 1
+            };
+            Canvas.SetLeft(star, gx);
+            Canvas.SetTop(star, gy);
+            FrontParticleLayer.Children.Add(star);
         }
 
         if (MotionState == PetMotionState.StabQ || MotionState == PetMotionState.UltR)
