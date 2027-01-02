@@ -19,8 +19,8 @@ public partial class App : System.Windows.Application
         if (!createdNew)
         {
             System.Windows.MessageBox.Show(
-                "Yasuo Chibi đang chạy ở góc System Tray rồi!",
-                "Yasuo Taskbar Pet",
+                "Lãng Khách đang chạy ở góc System Tray rồi!",
+                "Lãng Khách Taskbar Pet",
                 MessageBoxButton.OK,
                 MessageBoxImage.Information);
             Shutdown();

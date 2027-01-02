@@ -35,7 +35,7 @@ public partial class YasuoChibiCanvas : System.Windows.Controls.UserControl
     private readonly ParticleSystem _particleSystem = new(240, 170);
     private readonly Stopwatch _stopwatch = new();
     private readonly BitmapImage[] _gwenFrames = new BitmapImage[4];
-    private readonly BitmapImage[] _yasuoFrames = new BitmapImage[8]; // 0..3 basic, 4=dash, 5=stab, 6=ult, 7=flute
+    private readonly BitmapImage[] _yasuoFrames = new BitmapImage[18]; // 0-7 run, 8 idle, 9 windup, 10-11 dash, 12-14 stab, 15 q3, 16 jump, 17 kneel
     private readonly Dictionary<EnemyKind, BitmapImage> _enemyImages = [];
 
     private double _lastTimestampSeconds;
@@ -67,8 +67,8 @@ public partial class YasuoChibiCanvas : System.Windows.Controls.UserControl
 
     private static readonly string[] YasuoQuotes =
     [
-        "Hasaki!!",
-        "Sorye ge ton!!",
+        "Hyaa!!",
+        "Gió Cuối Cùng!!",
         "0/10 powerspike...",
         "Gió... lạnh quá...",
         "Còn... 1 giây hồi chiêu..."
@@ -76,7 +76,7 @@ public partial class YasuoChibiCanvas : System.Windows.Controls.UserControl
 
     private static readonly string[] GwenQuotes =
     [
-        "Snip, snip!",
+        "Xoẹt xoẹt!",
         "Hết chỉ mất rồi...",
         "Sương Lam bảo vệ!",
         "Mệt quá đi mất!"
@@ -118,14 +118,10 @@ public partial class YasuoChibiCanvas : System.Windows.Controls.UserControl
         InitializeComponent();
 
         for (int i = 0; i < 4; i++)
-        {
             _gwenFrames[i] = LoadEmbeddedImage($"pack://application:,,,/Assets/gwen_frame_{i + 1}.png");
-            _yasuoFrames[i] = LoadEmbeddedImage($"pack://application:,,,/Assets/yasuo_frame_{i + 1}.png");
-        }
-        _yasuoFrames[4] = LoadEmbeddedImage("pack://application:,,,/Assets/yasuo_dash.png");
-        _yasuoFrames[5] = LoadEmbeddedImage("pack://application:,,,/Assets/yasuo_stab.png");
-        _yasuoFrames[6] = LoadEmbeddedImage("pack://application:,,,/Assets/yasuo_ult.png");
-        _yasuoFrames[7] = LoadEmbeddedImage("pack://application:,,,/Assets/yasuo_flute.png");
+        string[] names = { "run1","run2","run3","run4","run5","run6","run7","run8","idle","windup","dash1","dash2","stab1","stab2","stab3","q3","jump","kneel" };
+        for (int i = 0; i < names.Length; i++)
+            _yasuoFrames[i] = LoadEmbeddedImage($"pack://application:,,,/Assets/y_{names[i]}.png");
 
         _enemyImages[EnemyKind.Teemo] = LoadEmbeddedImage("pack://application:,,,/Assets/enemy_teemo.png");
         _enemyImages[EnemyKind.CannonMinion] = LoadEmbeddedImage("pack://application:,,,/Assets/enemy_cannon.png");
@@ -191,7 +187,7 @@ public partial class YasuoChibiCanvas : System.Windows.Controls.UserControl
         _qStacks = 2;
         MotionState = PetMotionState.DashE;
         _stateTimer = 0.28;
-        ShowQuote("Hasaki!!");
+        ShowQuote("Hyaa!!");
     }
 
     public void PlayFluteAndMastery()
@@ -206,7 +202,7 @@ public partial class YasuoChibiCanvas : System.Windows.Controls.UserControl
         }
         else
         {
-            ShowQuote("Snip, snip!");
+            ShowQuote("Xoẹt xoẹt!");
         }
     }
 
@@ -317,7 +313,7 @@ public partial class YasuoChibiCanvas : System.Windows.Controls.UserControl
                 {
                     MotionState = PetMotionState.StabQ;
                     _stateTimer = 0.65;
-                    ShowQuote("Snip, snip!");
+                    ShowQuote("Xoẹt xoẹt!");
                     ClearEnemyWithMastery();
                 }
                 else if (_qStacks >= 2)
@@ -325,7 +321,7 @@ public partial class YasuoChibiCanvas : System.Windows.Controls.UserControl
                     _qStacks = 0;
                     MotionState = PetMotionState.CastQ3;
                     _stateTimer = 0.35;
-                    ShowQuote("Hasaki!!");
+                    ShowQuote("Hyaa!!");
                     _tornadoActive = true;
                     _tornadoX = 120 + FacingDirection * 18;
                     _tornadoVx = FacingDirection * 180;
@@ -355,7 +351,7 @@ public partial class YasuoChibiCanvas : System.Windows.Controls.UserControl
                 {
                     MotionState = PetMotionState.UltR;
                     _stateTimer = 0.85;
-                    ShowQuote("Sorye ge ton!!");
+                    ShowQuote("Gió Cuối Cùng!!");
                 }
                 else
                 {
@@ -438,7 +434,7 @@ public partial class YasuoChibiCanvas : System.Windows.Controls.UserControl
         }
         else
         {
-            YasuoSprite.Source = _yasuoFrames[Math.Clamp(idx, 0, 7)];
+            YasuoSprite.Source = _yasuoFrames[Math.Clamp(idx, 0, 17)];
         }
     }
 
@@ -458,14 +454,17 @@ public partial class YasuoChibiCanvas : System.Windows.Controls.UserControl
         }
         else
         {
+            int tick = (int)(t * 14.0); // ~14 fps frame clock
+            double ph = _stateTimer; // state progress used for short one-shot moves
             spriteIdx = MotionState switch
             {
-                PetMotionState.Walk or PetMotionState.Chase => ((int)_walkAnim) % 2,
-                PetMotionState.DashE => 4,
-                PetMotionState.StabQ or PetMotionState.CastQ3 => 5,
-                PetMotionState.UltR => 6,
-                PetMotionState.Flute => 7,
-                _ => 3 // Kneel exhausted 0/10
+                PetMotionState.Walk or PetMotionState.Chase => tick % 8,
+                PetMotionState.DashE => 9 + Math.Min(2, tick % 3 + 0) ,
+                PetMotionState.StabQ => 12 + tick % 3,
+                PetMotionState.CastQ3 => 15,
+                PetMotionState.UltR => tick % 2 == 0 ? 16 : 14,
+                PetMotionState.Flute => 8,
+                _ => 17 // Kneel 0/10
             };
         }
 
@@ -491,7 +490,7 @@ public partial class YasuoChibiCanvas : System.Windows.Controls.UserControl
         else if (MotionState == PetMotionState.Walk || MotionState == PetMotionState.Chase)
         {
             PetTranslate.X = 0;
-            PetTranslate.Y = (spriteIdx == 1) ? -3.0 : 0.0;
+            PetTranslate.Y = (spriteIdx % 4 == 1 || spriteIdx % 4 == 3) ? -3.0 : 0.0;
             BreathScale.ScaleX = 1.0;
             BreathScale.ScaleY = 1.0;
             BreathRotate.Angle = 0;

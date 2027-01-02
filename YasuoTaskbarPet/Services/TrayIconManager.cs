@@ -49,8 +49,8 @@ public sealed class TrayIconManager : IDisposable
 
         _menu = new ContextMenuStrip();
 
-        _charGwenItem = new ToolStripMenuItem("Gwen Hoạt Hình Mini (Pixel)", null, (_, _) => SetCharacter(CharacterKind.GwenMiniCartoon));
-        _charYasuoItem = new ToolStripMenuItem("Yasuo Trăn Trối (Pixel)", null, (_, _) => SetCharacter(CharacterKind.YasuoDying));
+        _charGwenItem = new ToolStripMenuItem("Thợ Cắt Mini (Pixel, bản cũ)", null, (_, _) => SetCharacter(CharacterKind.GwenMiniCartoon));
+        _charYasuoItem = new ToolStripMenuItem("Lãng Khách Trăn Trối (Pixel)", null, (_, _) => SetCharacter(CharacterKind.YasuoDying));
         var charMenu = new ToolStripMenuItem("Nhân vật");
         charMenu.DropDownItems.AddRange([_charGwenItem, _charYasuoItem]);
 
@@ -78,9 +78,9 @@ public sealed class TrayIconManager : IDisposable
         var spawnMenu = new ToolStripMenuItem("Thả đối thủ trên Taskbar");
         spawnMenu.DropDownItems.AddRange(
         [
-            new ToolStripMenuItem("Teemo", null, (_, _) => _overlayWindow.YasuoCanvas.SpawnEnemy(Controls.EnemyKind.Teemo)),
-            new ToolStripMenuItem("Lính Xe (+60g)", null, (_, _) => _overlayWindow.YasuoCanvas.SpawnEnemy(Controls.EnemyKind.CannonMinion)),
-            new ToolStripMenuItem("Cua Kỳ Cục", null, (_, _) => _overlayWindow.YasuoCanvas.SpawnEnemy(Controls.EnemyKind.ScuttleCrab)),
+            new ToolStripMenuItem("Nấm Độc", null, (_, _) => _overlayWindow.YasuoCanvas.SpawnEnemy(Controls.EnemyKind.Teemo)),
+            new ToolStripMenuItem("Golem Đồng (+60g)", null, (_, _) => _overlayWindow.YasuoCanvas.SpawnEnemy(Controls.EnemyKind.CannonMinion)),
+            new ToolStripMenuItem("Cua Đá", null, (_, _) => _overlayWindow.YasuoCanvas.SpawnEnemy(Controls.EnemyKind.ScuttleCrab)),
             new ToolStripMenuItem("Bù nhìn tập", null, (_, _) => _overlayWindow.YasuoCanvas.SpawnEnemy(Controls.EnemyKind.TargetDummy))
         ]);
 
@@ -111,7 +111,7 @@ public sealed class TrayIconManager : IDisposable
         _notifyIcon = new NotifyIcon
         {
             Icon = _customIcon,
-            Text = "Yasuo Chibi - Đang Trăn Trối",
+            Text = "Lãng Khách - Đang Trăn Trối",
             ContextMenuStrip = _menu,
             Visible = true
         };

@@ -81,7 +81,7 @@
                        Foreground="#E0F2FE"
                        FontSize="10.5"
                        FontWeight="SemiBold"
-                       Text="Hasaki!"/>
+                       Text="Hyaa!"/>
         </Border>
     </Canvas>
 </UserControl>
